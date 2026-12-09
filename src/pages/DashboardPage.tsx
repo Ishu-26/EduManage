@@ -83,17 +83,19 @@ export default function DashboardPage() {
           description="Active academic programs"
           icon={BookOpen}
         />
-        <StatCard
-          label="Active Students"
-          value={activeStudents}
-          description={`${activeRate}% of total student body`}
-          icon={UserCheck}
-        />
+        <div className="sm:col-span-2 lg:col-span-1">
+          <StatCard
+            label="Active Students"
+            value={activeStudents}
+            description={`${activeRate}% of total student body`}
+            icon={UserCheck}
+          />
+        </div>
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="lg:col-span-2 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+          <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900">
                 Recently Added Students
@@ -111,7 +113,37 @@ export default function DashboardPage() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
+          <ul className="sm:hidden divide-y divide-slate-100">
+            {recentStudents.map((student) => (
+              <li key={student.id} className="px-5 py-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <Link
+                      to={`/students/${student.id}`}
+                      className="text-sm font-medium text-slate-900 hover:text-blue-600 transition-colors block truncate"
+                    >
+                      {student.fullName}
+                    </Link>
+                    <p className="text-xs text-slate-500 mt-0.5 truncate">
+                      {student.course}
+                    </p>
+                  </div>
+                  <span
+                    className={`text-xs font-medium shrink-0 ${statusTextStyles[student.status]}`}
+                  >
+                    {student.status}
+                  </span>
+                </div>
+                <div className="mt-2 flex items-center gap-2 text-xs text-slate-500 font-mono tabular-nums">
+                  <span>{student.studentCode}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{student.enrolledDate}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden sm:block overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
