@@ -1,6 +1,6 @@
-import { Plus, Users } from 'lucide-react';
+import { Pencil, Plus, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { initialStudents } from '../data/initialStudents';
+import { useStudents } from '../context/StudentsContext';
 import { StudentStatus } from '../types/student';
 
 const statusTextStyles: Record<StudentStatus, string> = {
@@ -10,7 +10,7 @@ const statusTextStyles: Record<StudentStatus, string> = {
 };
 
 export default function StudentsPage() {
-  const students = initialStudents;
+  const { students } = useStudents();
 
   return (
     <div className="space-y-6">
@@ -25,7 +25,8 @@ export default function StudentsPage() {
         </div>
 
         <p className="text-sm text-slate-500 tabular-nums">
-          Total records: <span className="font-semibold text-slate-900">{students.length}</span>
+          Total records:{' '}
+          <span className="font-semibold text-slate-900">{students.length}</span>
         </p>
       </div>
 
@@ -59,7 +60,8 @@ export default function StudentsPage() {
                   <th className="py-3.5 px-4">Course</th>
                   <th className="py-3.5 px-4">Year</th>
                   <th className="py-3.5 px-4">Enrolled Date</th>
-                  <th className="py-3.5 px-6 text-right">Status</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-6 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
@@ -88,12 +90,21 @@ export default function StudentsPage() {
                     <td className="py-3.5 px-4 font-mono text-xs text-slate-600 tabular-nums whitespace-nowrap">
                       {student.enrolledDate}
                     </td>
-                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
                         className={`text-xs font-medium ${statusTextStyles[student.status]}`}
                       >
                         {student.status}
                       </span>
+                    </td>
+                    <td className="py-3.5 px-6 text-right whitespace-nowrap">
+                      <Link
+                        to={`/students/${student.id}/edit`}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                      >
+                        <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Edit</span>
+                      </Link>
                     </td>
                   </tr>
                 ))}

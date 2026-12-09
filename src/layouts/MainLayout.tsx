@@ -3,17 +3,19 @@ import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
 
-const routeTitles: Record<string, string> = {
-  '/': 'Dashboard',
-  '/students': 'Students',
-  '/students/new': 'Add Student',
-};
+function getRouteTitle(pathname: string): string {
+  if (pathname === '/') return 'Dashboard';
+  if (pathname === '/students') return 'Students';
+  if (pathname === '/students/new') return 'Add Student';
+  if (pathname.endsWith('/edit')) return 'Edit Student';
+  return 'Overview';
+}
 
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
-  const currentTitle = routeTitles[location.pathname] ?? 'Overview';
+  const currentTitle = getRouteTitle(location.pathname);
   const showAddButton = location.pathname !== '/students/new';
 
   return (

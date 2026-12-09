@@ -1,7 +1,7 @@
 import { ArrowRight, BookOpen, UserCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import StatCard from '../components/StatCard';
-import { initialStudents } from '../data/initialStudents';
+import { useStudents } from '../context/StudentsContext';
 import { StudentStatus } from '../types/student';
 
 const statusTextStyles: Record<StudentStatus, string> = {
@@ -11,13 +11,15 @@ const statusTextStyles: Record<StudentStatus, string> = {
 };
 
 export default function DashboardPage() {
-  const totalStudents = initialStudents.length;
-  const activeStudents = initialStudents.filter(
+  const { students } = useStudents();
+
+  const totalStudents = students.length;
+  const activeStudents = students.filter(
     (student) => student.status === 'Active'
   ).length;
 
   const uniqueCourses = Array.from(
-    new Set(initialStudents.map((student) => student.course))
+    new Set(students.map((student) => student.course))
   );
   const totalCourses = uniqueCourses.length;
 
@@ -26,7 +28,7 @@ export default function DashboardPage() {
 
   const courseBreakdown = uniqueCourses
     .map((course) => {
-      const count = initialStudents.filter(
+      const count = students.filter(
         (student) => student.course === course
       ).length;
       const percentage =
@@ -42,15 +44,15 @@ export default function DashboardPage() {
     },
     {
       status: 'On Leave',
-      count: initialStudents.filter((s) => s.status === 'On Leave').length,
+      count: students.filter((s) => s.status === 'On Leave').length,
     },
     {
       status: 'Graduated',
-      count: initialStudents.filter((s) => s.status === 'Graduated').length,
+      count: students.filter((s) => s.status === 'Graduated').length,
     },
   ];
 
-  const recentStudents = [...initialStudents]
+  const recentStudents = [...students]
     .sort((a, b) => b.enrolledDate.localeCompare(a.enrolledDate))
     .slice(0, 5);
 
