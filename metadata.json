@@ -1,0 +1,6 @@
+{
+  "name": "EduManage",
+  "description": "A clean, modern Student Management System for managing student records, courses, and enrollments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
