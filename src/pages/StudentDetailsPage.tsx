@@ -1,0 +1,147 @@
+import { ArrowLeft, Mail, Pencil } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
+import { useStudents } from '../context/StudentsContext';
+import { StudentStatus } from '../types/student';
+
+const statusTextStyles: Record<StudentStatus, string> = {
+  Active: 'text-emerald-700',
+  'On Leave': 'text-amber-700',
+  Graduated: 'text-slate-600',
+};
+
+export default function StudentDetailsPage() {
+  const { id } = useParams<{ id: string }>();
+  const { getStudentById } = useStudents();
+
+  const student = id ? getStudentById(id) : undefined;
+
+  if (!student) {
+    return (
+      <section className="max-w-xl bg-white border border-slate-200 rounded-xl p-8">
+        <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+          Student not found
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          We could not find a student record matching this ID. It may have been removed or the URL is incorrect.
+        </p>
+        <Link
+          to="/students"
+          className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Return to Students</span>
+        </Link>
+      </section>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <div>
+        <Link
+          to="/students"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>Back to Students</span>
+        </Link>
+      </div>
+
+      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
+        <div className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 mb-2">
+              <span className="font-mono tabular-nums text-slate-700 font-medium">
+                {student.studentCode}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className={`font-medium ${statusTextStyles[student.status]}`}>
+                {student.status}
+              </span>
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+              {student.fullName}
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">{student.course}</p>
+          </div>
+
+          <Link
+            to={`/students/${student.id}/edit`}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span>Edit Student</span>
+          </Link>
+        </div>
+
+        <div className="border-t border-slate-200 px-6 py-6 sm:px-8">
+          <h3 className="text-sm font-semibold text-slate-900 mb-4">
+            Academic & Contact Information
+          </h3>
+
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 text-sm">
+            <div>
+              <dt className="text-xs font-medium text-slate-500">Student ID</dt>
+              <dd className="mt-1 font-mono tabular-nums text-slate-900 font-medium">
+                {student.studentCode}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-medium text-slate-500">
+                Email Address
+              </dt>
+              <dd className="mt-1">
+                <a
+                  href={`mailto:${student.email}`}
+                  className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-700 font-medium break-all"
+                >
+                  <Mail className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{student.email}</span>
+                </a>
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-medium text-slate-500">
+                Degree Program
+              </dt>
+              <dd className="mt-1 text-slate-900 font-medium">
+                {student.course}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-medium text-slate-500">
+                Academic Year
+              </dt>
+              <dd className="mt-1 text-slate-900 font-medium tabular-nums">
+                Year {student.year}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-medium text-slate-500">
+                Enrollment Date
+              </dt>
+              <dd className="mt-1 font-mono tabular-nums text-slate-900">
+                {student.enrolledDate}
+              </dd>
+            </div>
+
+            <div>
+              <dt className="text-xs font-medium text-slate-500">
+                Enrollment Status
+              </dt>
+              <dd
+                className={`mt-1 font-medium ${statusTextStyles[student.status]}`}
+              >
+                {student.status}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </div>
+  );
+}

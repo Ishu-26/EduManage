@@ -128,9 +128,12 @@ export default function DashboardPage() {
                     className="hover:bg-slate-50/80 transition-colors"
                   >
                     <td className="py-3.5 px-6">
-                      <p className="font-medium text-slate-900">
+                      <Link
+                        to={`/students/${student.id}`}
+                        className="font-medium text-slate-900 hover:text-blue-600 transition-colors"
+                      >
                         {student.fullName}
-                      </p>
+                      </Link>
                       <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
                         {student.studentCode}
                       </p>

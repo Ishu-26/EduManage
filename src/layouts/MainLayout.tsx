@@ -8,6 +8,7 @@ function getRouteTitle(pathname: string): string {
   if (pathname === '/students') return 'Students';
   if (pathname === '/students/new') return 'Add Student';
   if (pathname.endsWith('/edit')) return 'Edit Student';
+  if (pathname.startsWith('/students/')) return 'Student Details';
   return 'Overview';
 }
 
