@@ -1,0 +1,67 @@
+import { Menu, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Link, Outlet, useLocation } from 'react-router-dom';
+import Sidebar from '../components/Sidebar';
+
+const routeTitles: Record<string, string> = {
+  '/': 'Dashboard',
+  '/students': 'Students',
+  '/students/new': 'Add Student',
+};
+
+export default function MainLayout() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const location = useLocation();
+
+  const currentTitle = routeTitles[location.pathname] ?? 'Overview';
+  const showAddButton = location.pathname !== '/students/new';
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+
+      <div className="flex-1 min-w-0 flex flex-col">
+        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation menu"
+              className="lg:hidden p-2 -ml-1 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            >
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            </button>
+
+            <div className="flex items-center gap-2 text-sm min-w-0">
+              <span className="text-slate-500 hidden sm:inline whitespace-nowrap">
+                EduManage
+              </span>
+              <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
+                /
+              </span>
+              <h1 className="font-semibold text-slate-900 truncate">
+                {currentTitle}
+              </h1>
+            </div>
+          </div>
+
+          {showAddButton && (
+            <Link
+              to="/students/new"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Add Student</span>
+            </Link>
+          )}
+        </header>
+
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <div className="max-w-6xl mx-auto">
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
