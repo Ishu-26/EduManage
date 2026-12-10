@@ -7,15 +7,24 @@ import {
   getStudents,
   updateStudentHandler,
 } from '../controllers/studentController.ts';
+import {
+  validateStudentIdParam,
+  validateStudentPayload,
+} from '../middleware/validateStudent.ts';
 
 const studentRouter = Router();
 
 studentRouter.use(requireAuth);
 
 studentRouter.get('/', getStudents);
-studentRouter.get('/:id', getStudentById);
-studentRouter.post('/', createStudentHandler);
-studentRouter.put('/:id', updateStudentHandler);
-studentRouter.delete('/:id', deleteStudentHandler);
+studentRouter.get('/:id', validateStudentIdParam, getStudentById);
+studentRouter.post('/', validateStudentPayload, createStudentHandler);
+studentRouter.put(
+  '/:id',
+  validateStudentIdParam,
+  validateStudentPayload,
+  updateStudentHandler
+);
+studentRouter.delete('/:id', validateStudentIdParam, deleteStudentHandler);
 
 export default studentRouter;
