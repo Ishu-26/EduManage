@@ -4,6 +4,7 @@ import {
   apiNotFoundHandler,
 } from './middleware/errorHandler.ts';
 import healthRouter from './routes/healthRoutes.ts';
+import studentRouter from './routes/studentRoutes.ts';
 
 export function mountApiRoutes(app: Express) {
   app.set('trust proxy', 1);
@@ -11,6 +12,7 @@ export function mountApiRoutes(app: Express) {
   app.use(express.urlencoded({ extended: true }));
 
   app.use('/api', healthRouter);
+  app.use('/api/students', studentRouter);
   app.use('/api', apiNotFoundHandler);
-  app.use(apiErrorHandler);
+  app.use('/api', apiErrorHandler);
 }
