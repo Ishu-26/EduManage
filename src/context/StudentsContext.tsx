@@ -8,7 +8,12 @@ import {
   useState,
 } from 'react';
 import { auth, logOut, signInWithGoogle } from '../lib/firebase';
-import { fetchStudents } from '../services/studentApi';
+import {
+  createStudentApi,
+  deleteStudentApi,
+  fetchStudents,
+  updateStudentApi,
+} from '../services/studentApi';
 import { Student } from '../types/student';
 
 export type StudentInput = Omit<Student, 'id'>;
@@ -23,8 +28,9 @@ interface StudentsContextValue {
   signIn: () => Promise<void>;
   signOutUser: () => Promise<void>;
   refreshStudents: () => Promise<void>;
-  addStudent: (input: StudentInput) => Student;
-  updateStudent: (id: string, updates: StudentInput) => void;
+  addStudent: (input: StudentInput) => Promise<Student>;
+  updateStudent: (id: string, updates: StudentInput) => Promise<Student>;
+  deleteStudent: (id: string) => Promise<void>;
   getStudentById: (id: string) => Student | undefined;
   getNextStudentCode: () => string;
 }
@@ -106,21 +112,26 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     return `STU-2026-${nextNumber}`;
   };
 
-  const addStudent = (input: StudentInput): Student => {
-    const newStudent: Student = {
-      ...input,
-      id: String(Date.now()),
-    };
-    setStudents((prev) => [newStudent, ...prev]);
-    return newStudent;
+  const addStudent = async (input: StudentInput): Promise<Student> => {
+    const created = await createStudentApi(input);
+    setStudents((prev) => [created, ...prev]);
+    return created;
   };
 
-  const updateStudent = (id: string, updates: StudentInput) => {
+  const updateStudent = async (
+    id: string,
+    updates: StudentInput
+  ): Promise<Student> => {
+    const updated = await updateStudentApi(id, updates);
     setStudents((prev) =>
-      prev.map((student) =>
-        student.id === id ? { ...updates, id } : student
-      )
+      prev.map((student) => (student.id === id ? updated : student))
     );
+    return updated;
+  };
+
+  const deleteStudent = async (id: string): Promise<void> => {
+    await deleteStudentApi(id);
+    setStudents((prev) => prev.filter((student) => student.id !== id));
   };
 
   return (
@@ -137,6 +148,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
         refreshStudents: loadStudents,
         addStudent,
         updateStudent,
+        deleteStudent,
         getStudentById,
         getNextStudentCode,
       }}

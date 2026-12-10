@@ -1,15 +1,37 @@
 import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import StudentForm from '../components/StudentForm';
 import { StudentInput, useStudents } from '../context/StudentsContext';
+import { ApiError } from '../services/studentApi';
 
 export default function AddStudentPage() {
   const navigate = useNavigate();
   const { students, addStudent, getNextStudentCode } = useStudents();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Record<string, string> | undefined
+  >(undefined);
 
-  const handleCreate = (values: StudentInput) => {
-    addStudent(values);
-    navigate('/students');
+  const handleCreate = async (values: StudentInput) => {
+    setIsSubmitting(true);
+    setServerError(null);
+    setServerFieldErrors(undefined);
+
+    try {
+      await addStudent(values);
+      navigate('/students');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setServerError(err.message);
+        setServerFieldErrors(err.details);
+      } else {
+        setServerError('Failed to save student record. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -34,6 +56,10 @@ export default function AddStudentPage() {
         defaultStudentCode={getNextStudentCode()}
         existingStudents={students}
         submitLabel="Save Student"
+        submittingLabel="Saving..."
+        isSubmitting={isSubmitting}
+        serverError={serverError}
+        serverFieldErrors={serverFieldErrors}
         cancelTo="/students"
         onSubmit={handleCreate}
       />

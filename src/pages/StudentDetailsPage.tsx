@@ -1,5 +1,7 @@
-import { ArrowLeft, Mail, Pencil } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, Mail, Pencil, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import { useStudents } from '../context/StudentsContext';
 import { StudentStatus } from '../types/student';
 
@@ -11,7 +13,12 @@ const statusTextStyles: Record<StudentStatus, string> = {
 
 export default function StudentDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const { getStudentById, loading } = useStudents();
+  const navigate = useNavigate();
+  const { getStudentById, deleteStudent, loading } = useStudents();
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const student = id ? getStudentById(id) : undefined;
 
@@ -43,6 +50,20 @@ export default function StudentDetailsPage() {
     );
   }
 
+  const handleConfirmDelete = async () => {
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteStudent(student.id);
+      navigate('/students');
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Failed to delete student.'
+      );
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <div className="max-w-3xl space-y-6">
       <div>
@@ -73,13 +94,27 @@ export default function StudentDetailsPage() {
             <p className="mt-1 text-sm text-slate-600">{student.course}</p>
           </div>
 
-          <Link
-            to={`/students/${student.id}/edit`}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-          >
-            <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Edit Student</span>
-          </Link>
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
+            <Link
+              to={`/students/${student.id}/edit`}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Edit Student</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError(null);
+                setShowDeleteModal(true);
+              }}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-lg border border-red-200 bg-white text-red-600 text-sm font-medium hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+            >
+              <Trash2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Delete</span>
+            </button>
+          </div>
         </div>
 
         <div className="border-t border-slate-200 px-6 py-6 sm:px-8">
@@ -150,6 +185,16 @@ export default function StudentDetailsPage() {
           </dl>
         </div>
       </section>
+
+      {showDeleteModal && (
+        <ConfirmDeleteModal
+          studentName={student.fullName}
+          isDeleting={isDeleting}
+          error={deleteError}
+          onConfirm={() => void handleConfirmDelete()}
+          onCancel={() => setShowDeleteModal(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, ilike, or, SQL } from 'drizzle-orm';
 import { db } from '../../src/db/index.ts';
 import {
   NewStudentRecord,
@@ -6,6 +6,12 @@ import {
   students,
   users,
 } from '../../src/db/schema.ts';
+
+export interface StudentQueryFilters {
+  search?: string;
+  course?: string;
+  status?: string;
+}
 
 export class DuplicateStudentError extends Error {
   constructor(message = 'A student with this Student ID or email already exists.', options?: ErrorOptions) {
@@ -39,12 +45,45 @@ export async function syncAuthenticatedUser(uid: string, email: string) {
   }
 }
 
-export async function findAllStudents(): Promise<StudentRecord[]> {
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
+export async function findAllStudents(
+  filters: StudentQueryFilters = {}
+): Promise<StudentRecord[]> {
   try {
-    return await db
-      .select()
-      .from(students)
-      .orderBy(desc(students.enrolledDate), desc(students.id));
+    const conditions: SQL[] = [];
+
+    if (filters.course && filters.course !== 'All') {
+      conditions.push(eq(students.course, filters.course));
+    }
+
+    if (filters.status && filters.status !== 'All') {
+      conditions.push(eq(students.status, filters.status));
+    }
+
+    if (filters.search) {
+      const pattern = `%${escapeLikePattern(filters.search)}%`;
+      const searchCondition = or(
+        ilike(students.fullName, pattern),
+        ilike(students.studentCode, pattern),
+        ilike(students.email, pattern),
+        ilike(students.course, pattern)
+      );
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
+    }
+
+    const baseQuery = db.select().from(students);
+    const filteredQuery =
+      conditions.length > 0 ? baseQuery.where(and(...conditions)) : baseQuery;
+
+    return await filteredQuery.orderBy(
+      desc(students.enrolledDate),
+      desc(students.id)
+    );
   } catch (error) {
     console.error('Failed to fetch students from database:', error);
     throw new Error('Database query failed. Please try again later.', {

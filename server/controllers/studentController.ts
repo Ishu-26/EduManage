@@ -20,7 +20,21 @@ export async function getStudents(
     if (req.user) {
       await syncAuthenticatedUser(req.user.uid, req.user.email ?? '');
     }
-    const students = await findAllStudents();
+
+    const search =
+      typeof req.query.search === 'string'
+        ? req.query.search.trim().slice(0, 100)
+        : undefined;
+    const course =
+      typeof req.query.course === 'string'
+        ? req.query.course.trim().slice(0, 120)
+        : undefined;
+    const status =
+      typeof req.query.status === 'string'
+        ? req.query.status.trim().slice(0, 30)
+        : undefined;
+
+    const students = await findAllStudents({ search, course, status });
     res.status(200).json({ students });
   } catch (error) {
     next(error);

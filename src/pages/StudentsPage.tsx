@@ -1,8 +1,10 @@
-import { Eye, Pencil, Plus, Search, Users, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Eye, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
 import { useStudents } from '../context/StudentsContext';
-import { StudentStatus } from '../types/student';
+import { fetchStudents } from '../services/studentApi';
+import { Student, StudentStatus } from '../types/student';
 
 const statusTextStyles: Record<StudentStatus, string> = {
   Active: 'text-emerald-700',
@@ -18,46 +20,109 @@ const STATUS_FILTERS: Array<'All' | StudentStatus> = [
 ];
 
 export default function StudentsPage() {
-  const { students, loading, error, refreshStudents } = useStudents();
+  const { students, loading, error, refreshStudents, deleteStudent } =
+    useStudents();
+
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [selectedCourse, setSelectedCourse] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | StudentStatus>(
     'All'
   );
+
+  const [filteredResults, setFilteredResults] = useState<Student[] | null>(
+    null
+  );
+  const [filtering, setFiltering] = useState(false);
+  const [filterError, setFilterError] = useState<string | null>(null);
+
+  const [studentToDelete, setStudentToDelete] = useState<Student | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const courseOptions = useMemo(() => {
     const unique = Array.from(new Set(students.map((s) => s.course))).sort();
     return ['All', ...unique];
   }, [students]);
 
-  const filteredStudents = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-
-    return students.filter((student) => {
-      const matchesCourse =
-        selectedCourse === 'All' || student.course === selectedCourse;
-      const matchesStatus =
-        selectedStatus === 'All' || student.status === selectedStatus;
-      const matchesSearch =
-        query === '' ||
-        student.fullName.toLowerCase().includes(query) ||
-        student.studentCode.toLowerCase().includes(query) ||
-        student.email.toLowerCase().includes(query) ||
-        student.course.toLowerCase().includes(query);
-
-      return matchesCourse && matchesStatus && matchesSearch;
-    });
-  }, [students, searchQuery, selectedCourse, selectedStatus]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
 
   const hasActiveFilters =
-    searchQuery.trim() !== '' ||
+    debouncedSearch !== '' ||
     selectedCourse !== 'All' ||
     selectedStatus !== 'All';
 
+  useEffect(() => {
+    if (!hasActiveFilters) {
+      setFilteredResults(null);
+      setFilterError(null);
+      setFiltering(false);
+      return;
+    }
+
+    let cancelled = false;
+    setFiltering(true);
+    setFilterError(null);
+
+    fetchStudents({
+      search: debouncedSearch,
+      course: selectedCourse,
+      status: selectedStatus,
+    })
+      .then((results) => {
+        if (!cancelled) {
+          setFilteredResults(results);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setFilterError(
+            err instanceof Error ? err.message : 'Unable to filter students.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setFiltering(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasActiveFilters, debouncedSearch, selectedCourse, selectedStatus, students]);
+
+  const displayedStudents = hasActiveFilters
+    ? (filteredResults ?? students)
+    : students;
+
   const resetFilters = () => {
     setSearchQuery('');
+    setDebouncedSearch('');
     setSelectedCourse('All');
     setSelectedStatus('All');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!studentToDelete) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+
+    try {
+      await deleteStudent(studentToDelete.id);
+      setStudentToDelete(null);
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'Failed to delete student.'
+      );
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -68,18 +133,26 @@ export default function StudentsPage() {
             Students
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Browse, search, and filter all enrolled student records across departments.
+            Browse, search, and manage all enrolled student records across departments.
           </p>
         </div>
 
         <p className="text-sm text-slate-500 tabular-nums">
-          Showing{' '}
-          <span className="font-semibold text-slate-900">
-            {filteredStudents.length}
-          </span>{' '}
-          of{' '}
-          <span className="font-semibold text-slate-900">{students.length}</span>{' '}
-          students
+          {filtering ? (
+            <span>Filtering records...</span>
+          ) : (
+            <>
+              Showing{' '}
+              <span className="font-semibold text-slate-900">
+                {displayedStudents.length}
+              </span>{' '}
+              of{' '}
+              <span className="font-semibold text-slate-900">
+                {students.length}
+              </span>{' '}
+              students
+            </>
+          )}
         </p>
       </div>
 
@@ -155,7 +228,9 @@ export default function StudentsPage() {
               })}
             </div>
 
-            {hasActiveFilters && (
+            {(searchQuery.trim() !== '' ||
+              selectedCourse !== 'All' ||
+              selectedStatus !== 'All') && (
               <button
                 type="button"
                 onClick={resetFilters}
@@ -165,10 +240,42 @@ export default function StudentsPage() {
               </button>
             )}
           </div>
+
+          {filterError && (
+            <p
+              role="alert"
+              className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3.5 py-2"
+            >
+              {filterError}
+            </p>
+          )}
         </section>
       )}
 
-      {students.length === 0 ? (
+      {loading && students.length === 0 ? (
+        <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
+          {[1, 2, 3, 4].map((row) => (
+            <div
+              key={row}
+              className="h-10 bg-slate-100 rounded-lg animate-pulse"
+            />
+          ))}
+        </section>
+      ) : error && students.length === 0 ? (
+        <section className="bg-white border border-red-200 rounded-xl p-6">
+          <h3 className="text-base font-semibold text-red-700">
+            Failed to load students
+          </h3>
+          <p className="mt-1 text-sm text-slate-600">{error}</p>
+          <button
+            type="button"
+            onClick={() => void refreshStudents()}
+            className="mt-4 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors cursor-pointer"
+          >
+            Retry
+          </button>
+        </section>
+      ) : students.length === 0 ? (
         <section className="bg-white border border-slate-200 rounded-xl p-10 text-center">
           <div className="w-11 h-11 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4">
             <Users className="w-5 h-5" aria-hidden="true" />
@@ -187,7 +294,7 @@ export default function StudentsPage() {
             <span>Add First Student</span>
           </Link>
         </section>
-      ) : filteredStudents.length === 0 ? (
+      ) : displayedStudents.length === 0 ? (
         <section className="bg-white border border-slate-200 rounded-xl p-10 text-center">
           <div className="w-11 h-11 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4">
             <Search className="w-5 h-5" aria-hidden="true" />
@@ -209,7 +316,7 @@ export default function StudentsPage() {
       ) : (
         <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <ul className="md:hidden divide-y divide-slate-100">
-            {filteredStudents.map((student) => (
+            {displayedStudents.map((student) => (
               <li key={student.id} className="p-4 sm:p-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -259,6 +366,17 @@ export default function StudentsPage() {
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Edit</span>
                   </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setStudentToDelete(student);
+                    }}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-lg border border-red-200 bg-white text-xs font-medium text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Delete</span>
+                  </button>
                 </div>
               </li>
             ))}
@@ -278,7 +396,7 @@ export default function StudentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {filteredStudents.map((student) => (
+                {displayedStudents.map((student) => (
                   <tr
                     key={student.id}
                     className="hover:bg-slate-50/80 transition-colors"
@@ -329,6 +447,17 @@ export default function StudentsPage() {
                           <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Edit</span>
                         </Link>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDeleteError(null);
+                            setStudentToDelete(student);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-red-600 hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Delete</span>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -337,6 +466,16 @@ export default function StudentsPage() {
             </table>
           </div>
         </section>
+      )}
+
+      {studentToDelete && (
+        <ConfirmDeleteModal
+          studentName={studentToDelete.fullName}
+          isDeleting={isDeleting}
+          error={deleteError}
+          onConfirm={() => void handleConfirmDelete()}
+          onCancel={() => setStudentToDelete(null)}
+        />
       )}
     </div>
   );

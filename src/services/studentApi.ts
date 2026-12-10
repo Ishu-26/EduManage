@@ -1,6 +1,14 @@
 import { authFetch } from '../lib/firebase';
 import { Student, StudentStatus } from '../types/student';
 
+export type StudentPayload = Omit<Student, 'id'>;
+
+export interface StudentQueryFilters {
+  search?: string;
+  course?: string;
+  status?: string;
+}
+
 interface ApiStudentRecord {
   id: number;
   studentCode: string;
@@ -14,11 +22,17 @@ interface ApiStudentRecord {
 
 export class ApiError extends Error {
   status: number;
+  details?: Record<string, string>;
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    details?: Record<string, string>
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -42,20 +56,45 @@ export function mapApiStudent(record: ApiStudentRecord): Student {
   };
 }
 
-async function parseErrorMessage(response: Response): Promise<string> {
+async function parseApiError(response: Response): Promise<ApiError> {
   try {
-    const body = (await response.json()) as { error?: string };
-    if (body.error) return body.error;
+    const body = (await response.json()) as {
+      error?: string;
+      details?: Record<string, string>;
+    };
+    return new ApiError(
+      body.error || `Request failed with status ${response.status}.`,
+      response.status,
+      body.details
+    );
   } catch {
-    // Ignore non-JSON error body
+    return new ApiError(
+      `Request failed with status ${response.status}.`,
+      response.status
+    );
   }
-  return `Request failed with status ${response.status}.`;
 }
 
-export async function fetchStudents(): Promise<Student[]> {
-  const response = await authFetch('/api/students');
+export async function fetchStudents(
+  filters: StudentQueryFilters = {}
+): Promise<Student[]> {
+  const params = new URLSearchParams();
+  if (filters.search?.trim()) {
+    params.set('search', filters.search.trim());
+  }
+  if (filters.course && filters.course !== 'All') {
+    params.set('course', filters.course);
+  }
+  if (filters.status && filters.status !== 'All') {
+    params.set('status', filters.status);
+  }
+
+  const queryString = params.toString();
+  const url = queryString ? `/api/students?${queryString}` : '/api/students';
+  const response = await authFetch(url);
+
   if (!response.ok) {
-    throw new ApiError(await parseErrorMessage(response), response.status);
+    throw await parseApiError(response);
   }
 
   const data = (await response.json()) as { students: ApiStudentRecord[] };
@@ -65,9 +104,52 @@ export async function fetchStudents(): Promise<Student[]> {
 export async function fetchStudentById(id: string): Promise<Student> {
   const response = await authFetch(`/api/students/${encodeURIComponent(id)}`);
   if (!response.ok) {
-    throw new ApiError(await parseErrorMessage(response), response.status);
+    throw await parseApiError(response);
   }
 
   const data = (await response.json()) as { student: ApiStudentRecord };
   return mapApiStudent(data.student);
+}
+
+export async function createStudentApi(
+  payload: StudentPayload
+): Promise<Student> {
+  const response = await authFetch('/api/students', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw await parseApiError(response);
+  }
+
+  const data = (await response.json()) as { student: ApiStudentRecord };
+  return mapApiStudent(data.student);
+}
+
+export async function updateStudentApi(
+  id: string,
+  payload: StudentPayload
+): Promise<Student> {
+  const response = await authFetch(`/api/students/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+
+  if (!response.ok) {
+    throw await parseApiError(response);
+  }
+
+  const data = (await response.json()) as { student: ApiStudentRecord };
+  return mapApiStudent(data.student);
+}
+
+export async function deleteStudentApi(id: string): Promise<void> {
+  const response = await authFetch(`/api/students/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+
+  if (!response.ok) {
+    throw await parseApiError(response);
+  }
 }

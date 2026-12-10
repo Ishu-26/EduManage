@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { StudentInput } from '../context/StudentsContext';
 import { Student, StudentStatus } from '../types/student';
@@ -9,8 +9,12 @@ interface StudentFormProps {
   existingStudents: Student[];
   editingStudentId?: string;
   submitLabel: string;
+  submittingLabel?: string;
+  isSubmitting?: boolean;
+  serverError?: string | null;
+  serverFieldErrors?: Record<string, string>;
   cancelTo: string;
-  onSubmit: (values: StudentInput) => void;
+  onSubmit: (values: StudentInput) => Promise<void> | void;
 }
 
 const COURSE_OPTIONS = [
@@ -38,6 +42,10 @@ export default function StudentForm({
   existingStudents,
   editingStudentId,
   submitLabel,
+  submittingLabel = 'Saving...',
+  isSubmitting = false,
+  serverError = null,
+  serverFieldErrors,
   cancelTo,
   onSubmit,
 }: StudentFormProps) {
@@ -57,6 +65,18 @@ export default function StudentForm({
     initialValues?.enrolledDate ?? new Date().toISOString().slice(0, 10)
   );
   const [errors, setErrors] = useState<FormErrors>({});
+
+  useEffect(() => {
+    if (!initialValues && defaultStudentCode && !studentCode) {
+      setStudentCode(defaultStudentCode);
+    }
+  }, [defaultStudentCode, initialValues, studentCode]);
+
+  useEffect(() => {
+    if (serverFieldErrors && Object.keys(serverFieldErrors).length > 0) {
+      setErrors((prev) => ({ ...prev, ...serverFieldErrors }));
+    }
+  }, [serverFieldErrors]);
 
   const validate = (): FormErrors => {
     const nextErrors: FormErrors = {};
@@ -112,8 +132,10 @@ export default function StudentForm({
     return nextErrors;
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
+
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
@@ -121,7 +143,7 @@ export default function StudentForm({
     }
 
     setErrors({});
-    onSubmit({
+    await onSubmit({
       studentCode: studentCode.trim(),
       fullName: fullName.trim(),
       email: email.trim().toLowerCase(),
@@ -133,7 +155,7 @@ export default function StudentForm({
   };
 
   const inputBaseClass =
-    'w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600';
+    'w-full px-3.5 py-2.5 text-sm text-slate-900 bg-white border rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600 disabled:bg-slate-50 disabled:text-slate-500';
 
   return (
     <form
@@ -141,6 +163,15 @@ export default function StudentForm({
       noValidate
       className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6"
     >
+      {serverError && (
+        <div
+          role="alert"
+          className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-3"
+        >
+          {serverError}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
           <label
@@ -153,6 +184,7 @@ export default function StudentForm({
             id="studentCode"
             name="studentCode"
             type="text"
+            disabled={isSubmitting}
             value={studentCode}
             onChange={(e) => setStudentCode(e.target.value)}
             placeholder="STU-2026-009"
@@ -177,6 +209,7 @@ export default function StudentForm({
             id="enrolledDate"
             name="enrolledDate"
             type="date"
+            disabled={isSubmitting}
             value={enrolledDate}
             onChange={(e) => setEnrolledDate(e.target.value)}
             aria-invalid={Boolean(errors.enrolledDate)}
@@ -200,6 +233,7 @@ export default function StudentForm({
             id="fullName"
             name="fullName"
             type="text"
+            disabled={isSubmitting}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="e.g. Riya Patel"
@@ -224,6 +258,7 @@ export default function StudentForm({
             id="email"
             name="email"
             type="email"
+            disabled={isSubmitting}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="riya.patel@edumanage.edu"
@@ -247,6 +282,7 @@ export default function StudentForm({
           <select
             id="course"
             name="course"
+            disabled={isSubmitting}
             value={course}
             onChange={(e) => setCourse(e.target.value)}
             aria-invalid={Boolean(errors.course)}
@@ -276,6 +312,7 @@ export default function StudentForm({
             <select
               id="year"
               name="year"
+              disabled={isSubmitting}
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
               aria-invalid={Boolean(errors.year)}
@@ -304,6 +341,7 @@ export default function StudentForm({
             <select
               id="status"
               name="status"
+              disabled={isSubmitting}
               value={status}
               onChange={(e) => setStatus(e.target.value as StudentStatus)}
               className={`${inputBaseClass} border-slate-300`}
@@ -327,9 +365,10 @@ export default function StudentForm({
         </Link>
         <button
           type="submit"
-          className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          disabled={isSubmitting}
+          className="w-full sm:w-auto inline-flex items-center justify-center min-h-[44px] sm:min-h-0 px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
         >
-          {submitLabel}
+          {isSubmitting ? submittingLabel : submitLabel}
         </button>
       </div>
     </form>

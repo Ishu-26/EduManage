@@ -1,14 +1,29 @@
 import { ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import StudentForm from '../components/StudentForm';
 import { StudentInput, useStudents } from '../context/StudentsContext';
+import { ApiError } from '../services/studentApi';
 
 export default function EditStudentPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { students, getStudentById, updateStudent } = useStudents();
+  const { students, loading, getStudentById, updateStudent } = useStudents();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverFieldErrors, setServerFieldErrors] = useState<
+    Record<string, string> | undefined
+  >(undefined);
 
   const student = id ? getStudentById(id) : undefined;
+
+  if (loading && !student) {
+    return (
+      <section className="max-w-3xl bg-white border border-slate-200 rounded-xl p-8 text-sm text-slate-500">
+        Loading student record...
+      </section>
+    );
+  }
 
   if (!student) {
     return (
@@ -30,9 +45,24 @@ export default function EditStudentPage() {
     );
   }
 
-  const handleUpdate = (values: StudentInput) => {
-    updateStudent(student.id, values);
-    navigate('/students');
+  const handleUpdate = async (values: StudentInput) => {
+    setIsSubmitting(true);
+    setServerError(null);
+    setServerFieldErrors(undefined);
+
+    try {
+      await updateStudent(student.id, values);
+      navigate('/students');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setServerError(err.message);
+        setServerFieldErrors(err.details);
+      } else {
+        setServerError('Failed to update student record. Please try again.');
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -58,6 +88,10 @@ export default function EditStudentPage() {
         existingStudents={students}
         editingStudentId={student.id}
         submitLabel="Update Student"
+        submittingLabel="Updating..."
+        isSubmitting={isSubmitting}
+        serverError={serverError}
+        serverFieldErrors={serverFieldErrors}
         cancelTo="/students"
         onSubmit={handleUpdate}
       />
