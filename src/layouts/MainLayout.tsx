@@ -2,6 +2,8 @@ import { Menu, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
+import SignInCard from '../components/SignInCard';
+import { useStudents } from '../context/StudentsContext';
 
 function getRouteTitle(pathname: string): string {
   if (pathname === '/') return 'Dashboard';
@@ -15,9 +17,11 @@ function getRouteTitle(pathname: string): string {
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const { authUser, authLoading } = useStudents();
 
   const currentTitle = getRouteTitle(location.pathname);
-  const showAddButton = location.pathname !== '/students/new';
+  const showAddButton =
+    Boolean(authUser) && location.pathname !== '/students/new';
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -61,7 +65,15 @@ export default function MainLayout() {
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
-            <Outlet />
+            {authLoading ? (
+              <div className="bg-white border border-slate-200 rounded-xl p-8 text-sm text-slate-500">
+                Checking authentication session...
+              </div>
+            ) : !authUser ? (
+              <SignInCard />
+            ) : (
+              <Outlet />
+            )}
           </div>
         </main>
       </div>

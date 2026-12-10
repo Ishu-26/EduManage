@@ -11,7 +11,48 @@ const statusTextStyles: Record<StudentStatus, string> = {
 };
 
 export default function DashboardPage() {
-  const { students } = useStudents();
+  const { students, loading, error, refreshStudents } = useStudents();
+
+  if (loading && students.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+            Dashboard Overview
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Loading live student statistics from PostgreSQL...
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {[1, 2, 3].map((slot) => (
+            <div
+              key={slot}
+              className="h-32 bg-white border border-slate-200 rounded-xl p-5 animate-pulse"
+            />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error && students.length === 0) {
+    return (
+      <section className="bg-white border border-red-200 rounded-xl p-6">
+        <h2 className="text-base font-semibold text-red-700">
+          Unable to load dashboard data
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">{error}</p>
+        <button
+          type="button"
+          onClick={() => void refreshStudents()}
+          className="mt-4 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors cursor-pointer"
+        >
+          Retry
+        </button>
+      </section>
+    );
+  }
 
   const totalStudents = students.length;
   const activeStudents = students.filter(

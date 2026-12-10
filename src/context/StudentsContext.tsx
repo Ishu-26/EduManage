@@ -1,11 +1,28 @@
-import { createContext, ReactNode, useContext, useState } from 'react';
-import { initialStudents } from '../data/initialStudents';
+import { onAuthStateChanged, User } from 'firebase/auth';
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react';
+import { auth, logOut, signInWithGoogle } from '../lib/firebase';
+import { fetchStudents } from '../services/studentApi';
 import { Student } from '../types/student';
 
 export type StudentInput = Omit<Student, 'id'>;
 
 interface StudentsContextValue {
   students: Student[];
+  loading: boolean;
+  error: string | null;
+  authUser: User | null;
+  authLoading: boolean;
+  authError: string | null;
+  signIn: () => Promise<void>;
+  signOutUser: () => Promise<void>;
+  refreshStudents: () => Promise<void>;
   addStudent: (input: StudentInput) => Student;
   updateStudent: (id: string, updates: StudentInput) => void;
   getStudentById: (id: string) => Student | undefined;
@@ -17,7 +34,63 @@ const StudentsContext = createContext<StudentsContextValue | undefined>(
 );
 
 export function StudentsProvider({ children }: { children: ReactNode }) {
-  const [students, setStudents] = useState<Student[]>(initialStudents);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadStudents = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const records = await fetchStudents();
+      setStudents(records);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to load student records.';
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      setAuthLoading(false);
+
+      if (user) {
+        void loadStudents();
+      } else {
+        setStudents([]);
+        setError(null);
+        setLoading(false);
+      }
+    });
+
+    return () => unsubscribe();
+  }, [loadStudents]);
+
+  const signIn = async () => {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Google sign-in failed. Please try again.';
+      setAuthError(message);
+    }
+  };
+
+  const signOutUser = async () => {
+    setAuthError(null);
+    await logOut();
+  };
 
   const getStudentById = (id: string) =>
     students.find((student) => student.id === id);
@@ -54,6 +127,14 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     <StudentsContext.Provider
       value={{
         students,
+        loading,
+        error,
+        authUser,
+        authLoading,
+        authError,
+        signIn,
+        signOutUser,
+        refreshStudents: loadStudents,
         addStudent,
         updateStudent,
         getStudentById,

@@ -11,9 +11,17 @@ const statusTextStyles: Record<StudentStatus, string> = {
 
 export default function StudentDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const { getStudentById } = useStudents();
+  const { getStudentById, loading } = useStudents();
 
   const student = id ? getStudentById(id) : undefined;
+
+  if (loading && !student) {
+    return (
+      <section className="max-w-3xl bg-white border border-slate-200 rounded-xl p-8 text-sm text-slate-500">
+        Loading student record...
+      </section>
+    );
+  }
 
   if (!student) {
     return (

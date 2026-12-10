@@ -1,6 +1,7 @@
-import { GraduationCap, LayoutDashboard, UserPlus, Users, X } from 'lucide-react';
+import { GraduationCap, LayoutDashboard, LogOut, UserPlus, Users, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
+import { useStudents } from '../context/StudentsContext';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -29,6 +30,8 @@ const navigationItems = [
 ];
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
+  const { authUser, signOutUser } = useStudents();
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -109,9 +112,25 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           })}
         </nav>
 
-        <div className="px-5 py-4 border-t border-slate-800 text-xs text-slate-400 shrink-0">
-          <p className="font-medium text-slate-200">Admin Portal</p>
-          <p className="mt-0.5 text-slate-400">Academic Management</p>
+        <div className="px-5 py-4 border-t border-slate-800 text-xs text-slate-400 shrink-0 space-y-3">
+          <div>
+            <p className="font-medium text-slate-200 truncate">
+              {authUser ? authUser.displayName || 'Admin Portal' : 'Admin Portal'}
+            </p>
+            <p className="mt-0.5 text-slate-400 truncate">
+              {authUser ? authUser.email : 'Sign in required'}
+            </p>
+          </div>
+          {authUser && (
+            <button
+              type="button"
+              onClick={() => void signOutUser()}
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Sign Out</span>
+            </button>
+          )}
         </div>
       </aside>
     </>

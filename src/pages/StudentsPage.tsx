@@ -18,7 +18,7 @@ const STATUS_FILTERS: Array<'All' | StudentStatus> = [
 ];
 
 export default function StudentsPage() {
-  const { students } = useStudents();
+  const { students, loading, error, refreshStudents } = useStudents();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCourse, setSelectedCourse] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | StudentStatus>(
