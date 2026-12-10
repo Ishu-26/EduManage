@@ -66,8 +66,15 @@ export default function MainLayout() {
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
             {authLoading ? (
-              <div className="bg-white border border-slate-200 rounded-xl p-8 text-sm text-slate-500">
-                Checking authentication session...
+              <div
+                aria-busy="true"
+                aria-label="Checking authentication session"
+                className="max-w-md mx-auto mt-10 bg-white border border-slate-200 rounded-xl p-8 space-y-4"
+              >
+                <div className="w-12 h-12 rounded-xl bg-slate-100 mx-auto animate-pulse motion-reduce:animate-none" />
+                <div className="h-5 w-44 bg-slate-200 rounded mx-auto animate-pulse motion-reduce:animate-none" />
+                <div className="h-4 w-64 bg-slate-100 rounded mx-auto animate-pulse motion-reduce:animate-none" />
+                <div className="h-11 w-full bg-slate-100 rounded-lg animate-pulse motion-reduce:animate-none" />
               </div>
             ) : !authUser ? (
               <SignInCard />

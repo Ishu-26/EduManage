@@ -1,7 +1,9 @@
-import { Eye, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react';
+import { Eye, Pencil, Plus, RefreshCw, Search, Trash2, Users, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import ErrorState from '../components/ErrorState';
+import { StudentsTableSkeleton } from '../components/LoadingSkeleton';
 import { useStudents } from '../context/StudentsContext';
 import { fetchStudents } from '../services/studentApi';
 import { Student, StudentStatus } from '../types/student';
@@ -137,24 +139,52 @@ export default function StudentsPage() {
           </p>
         </div>
 
-        <p className="text-sm text-slate-500 tabular-nums">
-          {filtering ? (
-            <span>Filtering records...</span>
-          ) : (
-            <>
-              Showing{' '}
-              <span className="font-semibold text-slate-900">
-                {displayedStudents.length}
-              </span>{' '}
-              of{' '}
-              <span className="font-semibold text-slate-900">
-                {students.length}
-              </span>{' '}
-              students
-            </>
-          )}
-        </p>
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-slate-500 tabular-nums">
+            {filtering ? (
+              <span>Filtering records...</span>
+            ) : (
+              <>
+                Showing{' '}
+                <span className="font-semibold text-slate-900">
+                  {displayedStudents.length}
+                </span>{' '}
+                of{' '}
+                <span className="font-semibold text-slate-900">
+                  {students.length}
+                </span>{' '}
+                students
+              </>
+            )}
+          </p>
+
+          <button
+            type="button"
+            disabled={loading}
+            onClick={() => void refreshStudents()}
+            aria-label="Refresh students"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 ${
+                loading ? 'animate-spin motion-reduce:animate-none' : ''
+              }`}
+              aria-hidden="true"
+            />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
+
+      {error && students.length > 0 && (
+        <ErrorState
+          compact
+          title="Refresh failed"
+          message={error}
+          retrying={loading}
+          onRetry={() => void refreshStudents()}
+        />
+      )}
 
       {students.length > 0 && (
         <section
@@ -253,28 +283,14 @@ export default function StudentsPage() {
       )}
 
       {loading && students.length === 0 ? (
-        <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">
-          {[1, 2, 3, 4].map((row) => (
-            <div
-              key={row}
-              className="h-10 bg-slate-100 rounded-lg animate-pulse"
-            />
-          ))}
-        </section>
+        <StudentsTableSkeleton />
       ) : error && students.length === 0 ? (
-        <section className="bg-white border border-red-200 rounded-xl p-6">
-          <h3 className="text-base font-semibold text-red-700">
-            Failed to load students
-          </h3>
-          <p className="mt-1 text-sm text-slate-600">{error}</p>
-          <button
-            type="button"
-            onClick={() => void refreshStudents()}
-            className="mt-4 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors cursor-pointer"
-          >
-            Retry
-          </button>
-        </section>
+        <ErrorState
+          title="Failed to load students"
+          message={error}
+          retrying={loading}
+          onRetry={() => void refreshStudents()}
+        />
       ) : students.length === 0 ? (
         <section className="bg-white border border-slate-200 rounded-xl p-10 text-center">
           <div className="w-11 h-11 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-4">

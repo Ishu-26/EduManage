@@ -2,6 +2,8 @@ import { ArrowLeft, Mail, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ConfirmDeleteModal from '../components/ConfirmDeleteModal';
+import ErrorState from '../components/ErrorState';
+import { StudentDetailsSkeleton } from '../components/LoadingSkeleton';
 import { useStudents } from '../context/StudentsContext';
 import { StudentStatus } from '../types/student';
 
@@ -14,7 +16,8 @@ const statusTextStyles: Record<StudentStatus, string> = {
 export default function StudentDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getStudentById, deleteStudent, loading } = useStudents();
+  const { getStudentById, deleteStudent, loading, error, refreshStudents } =
+    useStudents();
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -23,10 +26,19 @@ export default function StudentDetailsPage() {
   const student = id ? getStudentById(id) : undefined;
 
   if (loading && !student) {
+    return <StudentDetailsSkeleton />;
+  }
+
+  if (error && !student) {
     return (
-      <section className="max-w-3xl bg-white border border-slate-200 rounded-xl p-8 text-sm text-slate-500">
-        Loading student record...
-      </section>
+      <div className="max-w-3xl">
+        <ErrorState
+          title="Unable to load student record"
+          message={error}
+          retrying={loading}
+          onRetry={() => void refreshStudents()}
+        />
+      </div>
     );
   }
 

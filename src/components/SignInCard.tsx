@@ -2,7 +2,7 @@ import { GraduationCap, LogIn } from 'lucide-react';
 import { useStudents } from '../context/StudentsContext';
 
 export default function SignInCard() {
-  const { signIn, authError } = useStudents();
+  const { signIn, signingIn, authError } = useStudents();
 
   return (
     <section className="max-w-md mx-auto mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8 text-center">
@@ -27,11 +27,12 @@ export default function SignInCard() {
 
       <button
         type="button"
+        disabled={signingIn}
         onClick={() => void signIn()}
-        className="mt-6 w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+        className="mt-6 w-full inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
       >
         <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
-        <span>Sign in with Google</span>
+        <span>{signingIn ? 'Signing in...' : 'Sign in with Google'}</span>
       </button>
     </section>
   );

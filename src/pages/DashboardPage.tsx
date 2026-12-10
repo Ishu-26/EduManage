@@ -1,5 +1,7 @@
-import { ArrowRight, BookOpen, UserCheck, Users } from 'lucide-react';
+import { ArrowRight, BookOpen, RefreshCw, UserCheck, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import ErrorState from '../components/ErrorState';
+import { DashboardSkeleton } from '../components/LoadingSkeleton';
 import StatCard from '../components/StatCard';
 import { useStudents } from '../context/StudentsContext';
 import { StudentStatus } from '../types/student';
@@ -14,43 +16,17 @@ export default function DashboardPage() {
   const { students, loading, error, refreshStudents } = useStudents();
 
   if (loading && students.length === 0) {
-    return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-            Dashboard Overview
-          </h2>
-          <p className="mt-1 text-sm text-slate-600">
-            Loading live student statistics from PostgreSQL...
-          </p>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[1, 2, 3].map((slot) => (
-            <div
-              key={slot}
-              className="h-32 bg-white border border-slate-200 rounded-xl p-5 animate-pulse"
-            />
-          ))}
-        </div>
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   if (error && students.length === 0) {
     return (
-      <section className="bg-white border border-red-200 rounded-xl p-6">
-        <h2 className="text-base font-semibold text-red-700">
-          Unable to load dashboard data
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">{error}</p>
-        <button
-          type="button"
-          onClick={() => void refreshStudents()}
-          className="mt-4 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors cursor-pointer"
-        >
-          Retry
-        </button>
-      </section>
+      <ErrorState
+        title="Unable to load dashboard data"
+        message={error}
+        retrying={loading}
+        onRetry={() => void refreshStudents()}
+      />
     );
   }
 
@@ -99,14 +75,41 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
-          Dashboard Overview
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Summary of student enrollments, active courses, and recent registrations.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+            Dashboard Overview
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Summary of student enrollments, active courses, and recent registrations.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={loading}
+          onClick={() => void refreshStudents()}
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <RefreshCw
+            className={`w-3.5 h-3.5 ${
+              loading ? 'animate-spin motion-reduce:animate-none' : ''
+            }`}
+            aria-hidden="true"
+          />
+          <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+        </button>
       </div>
+
+      {error && (
+        <ErrorState
+          compact
+          title="Refresh failed"
+          message={error}
+          retrying={loading}
+          onRetry={() => void refreshStudents()}
+        />
+      )}
 
       <section
         aria-label="Key metrics"

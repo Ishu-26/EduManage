@@ -24,6 +24,7 @@ interface StudentsContextValue {
   error: string | null;
   authUser: User | null;
   authLoading: boolean;
+  signingIn: boolean;
   authError: string | null;
   signIn: () => Promise<void>;
   signOutUser: () => Promise<void>;
@@ -42,6 +43,7 @@ const StudentsContext = createContext<StudentsContextValue | undefined>(
 export function StudentsProvider({ children }: { children: ReactNode }) {
   const [authUser, setAuthUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [students, setStudents] = useState<Student[]>([]);
@@ -81,6 +83,8 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
   }, [loadStudents]);
 
   const signIn = async () => {
+    if (signingIn) return;
+    setSigningIn(true);
     setAuthError(null);
     try {
       await signInWithGoogle();
@@ -90,6 +94,8 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
           ? err.message
           : 'Google sign-in failed. Please try again.';
       setAuthError(message);
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -142,6 +148,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
         error,
         authUser,
         authLoading,
+        signingIn,
         authError,
         signIn,
         signOutUser,

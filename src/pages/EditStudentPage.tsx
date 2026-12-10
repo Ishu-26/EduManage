@@ -1,6 +1,8 @@
 import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import ErrorState from '../components/ErrorState';
+import { StudentDetailsSkeleton } from '../components/LoadingSkeleton';
 import StudentForm from '../components/StudentForm';
 import { StudentInput, useStudents } from '../context/StudentsContext';
 import { ApiError } from '../services/studentApi';
@@ -8,7 +10,14 @@ import { ApiError } from '../services/studentApi';
 export default function EditStudentPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { students, loading, getStudentById, updateStudent } = useStudents();
+  const {
+    students,
+    loading,
+    error,
+    refreshStudents,
+    getStudentById,
+    updateStudent,
+  } = useStudents();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverFieldErrors, setServerFieldErrors] = useState<
@@ -18,10 +27,19 @@ export default function EditStudentPage() {
   const student = id ? getStudentById(id) : undefined;
 
   if (loading && !student) {
+    return <StudentDetailsSkeleton />;
+  }
+
+  if (error && !student) {
     return (
-      <section className="max-w-3xl bg-white border border-slate-200 rounded-xl p-8 text-sm text-slate-500">
-        Loading student record...
-      </section>
+      <div className="max-w-3xl">
+        <ErrorState
+          title="Unable to load student record"
+          message={error}
+          retrying={loading}
+          onRetry={() => void refreshStudents()}
+        />
+      </div>
     );
   }
 
