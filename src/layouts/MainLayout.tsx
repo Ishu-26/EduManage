@@ -2,26 +2,29 @@ import { Menu, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
-import SignInCard from '../components/SignInCard';
 import { useStudents } from '../context/StudentsContext';
 
 function getRouteTitle(pathname: string): string {
-  if (pathname === '/') return 'Dashboard';
-  if (pathname === '/students') return 'Students';
-  if (pathname === '/students/new') return 'Add Student';
-  if (pathname.endsWith('/edit')) return 'Edit Student';
-  if (pathname.startsWith('/students/')) return 'Student Details';
+  if (pathname === '/admin/dashboard') return 'Admin Dashboard';
+  if (pathname === '/admin/students') return 'Students';
+  if (pathname === '/admin/students/new') return 'Add Student';
+  if (pathname.startsWith('/admin/students/') && pathname.endsWith('/edit')) {
+    return 'Edit Student';
+  }
+  if (pathname.startsWith('/admin/students/')) return 'Student Details';
+  if (pathname === '/student/dashboard') return 'Student Dashboard';
+  if (pathname === '/access-denied') return 'Access Denied';
   return 'Overview';
 }
 
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
-  const { authUser, authLoading } = useStudents();
+  const { authUser } = useStudents();
 
   const currentTitle = getRouteTitle(location.pathname);
   const showAddButton =
-    Boolean(authUser) && location.pathname !== '/students/new';
+    authUser?.role === 'ADMIN' && location.pathname !== '/admin/students/new';
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -54,7 +57,7 @@ export default function MainLayout() {
 
           {showAddButton && (
             <Link
-              to="/students/new"
+              to="/admin/students/new"
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -65,22 +68,7 @@ export default function MainLayout() {
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="max-w-6xl mx-auto">
-            {authLoading ? (
-              <div
-                aria-busy="true"
-                aria-label="Checking authentication session"
-                className="max-w-md mx-auto mt-10 bg-white border border-slate-200 rounded-xl p-8 space-y-4"
-              >
-                <div className="w-12 h-12 rounded-xl bg-slate-100 mx-auto animate-pulse motion-reduce:animate-none" />
-                <div className="h-5 w-44 bg-slate-200 rounded mx-auto animate-pulse motion-reduce:animate-none" />
-                <div className="h-4 w-64 bg-slate-100 rounded mx-auto animate-pulse motion-reduce:animate-none" />
-                <div className="h-11 w-full bg-slate-100 rounded-lg animate-pulse motion-reduce:animate-none" />
-              </div>
-            ) : !authUser ? (
-              <SignInCard />
-            ) : (
-              <Outlet />
-            )}
+            <Outlet />
           </div>
         </main>
       </div>

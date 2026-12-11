@@ -21,7 +21,7 @@ export default function AddStudentPage() {
 
     try {
       await addStudent(values);
-      navigate('/students');
+      navigate('/admin/students');
     } catch (err) {
       if (err instanceof ApiError) {
         setServerError(err.message);
@@ -38,7 +38,7 @@ export default function AddStudentPage() {
     <div className="max-w-3xl space-y-6">
       <div>
         <Link
-          to="/students"
+          to="/admin/students"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors mb-3"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -60,7 +60,7 @@ export default function AddStudentPage() {
         isSubmitting={isSubmitting}
         serverError={serverError}
         serverFieldErrors={serverFieldErrors}
-        cancelTo="/students"
+        cancelTo="/admin/students"
         onSubmit={handleCreate}
       />
     </div>

@@ -53,7 +53,7 @@ export default function EditStudentPage() {
           The student record you tried to edit does not exist or may have been removed.
         </p>
         <Link
-          to="/students"
+          to="/admin/students"
           className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -70,7 +70,7 @@ export default function EditStudentPage() {
 
     try {
       await updateStudent(student.id, values);
-      navigate('/students');
+      navigate('/admin/students');
     } catch (err) {
       if (err instanceof ApiError) {
         setServerError(err.message);
@@ -87,7 +87,7 @@ export default function EditStudentPage() {
     <div className="max-w-3xl space-y-6">
       <div>
         <Link
-          to="/students"
+          to="/admin/students"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors mb-3"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -110,7 +110,7 @@ export default function EditStudentPage() {
         isSubmitting={isSubmitting}
         serverError={serverError}
         serverFieldErrors={serverFieldErrors}
-        cancelTo="/students"
+        cancelTo="/admin/students"
         onSubmit={handleUpdate}
       />
     </div>

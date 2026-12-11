@@ -2,35 +2,54 @@ import { GraduationCap, LayoutDashboard, LogOut, UserPlus, Users, X } from 'luci
 import { useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useStudents } from '../context/StudentsContext';
+import { getDashboardPathForRole } from '../lib/routes';
 
 interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-const navigationItems = [
+const adminNavigationItems = [
   {
     label: 'Dashboard',
-    to: '/',
+    to: '/admin/dashboard',
     icon: LayoutDashboard,
     end: true,
   },
   {
     label: 'Students',
-    to: '/students',
+    to: '/admin/students',
     icon: Users,
     end: true,
   },
   {
     label: 'Add Student',
-    to: '/students/new',
+    to: '/admin/students/new',
     icon: UserPlus,
+    end: true,
+  },
+];
+
+const studentNavigationItems = [
+  {
+    label: 'My Dashboard',
+    to: '/student/dashboard',
+    icon: LayoutDashboard,
     end: true,
   },
 ];
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { authUser, signOutUser } = useStudents();
+
+  const navigationItems =
+    authUser?.role === 'ADMIN'
+      ? adminNavigationItems
+      : authUser?.role === 'STUDENT'
+        ? studentNavigationItems
+        : [];
+
+  const homePath = authUser ? getDashboardPathForRole(authUser.role) : '/login';
 
   useEffect(() => {
     if (!isOpen) return;
@@ -63,7 +82,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       >
         <div className="h-16 px-5 flex items-center justify-between border-b border-slate-800 shrink-0">
           <NavLink
-            to="/"
+            to={homePath}
             onClick={onClose}
             className="flex items-center gap-3 text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-md"
           >
@@ -87,7 +106,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         <nav className="flex-1 px-3 py-5 space-y-1 overflow-y-auto">
           <p className="px-3 pb-2 text-xs font-medium text-slate-400">
-            Menu
+            {authUser?.role === 'ADMIN' ? 'Admin Menu' : 'Student Menu'}
           </p>
           {navigationItems.map((item) => {
             const Icon = item.icon;
@@ -115,11 +134,16 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         <div className="px-5 py-4 border-t border-slate-800 text-xs text-slate-400 shrink-0 space-y-3">
           <div>
             <p className="font-medium text-slate-200 truncate">
-              {authUser ? authUser.displayName || 'Admin Portal' : 'Admin Portal'}
+              {authUser ? authUser.displayName || 'EduManage User' : 'EduManage'}
             </p>
             <p className="mt-0.5 text-slate-400 truncate">
               {authUser ? authUser.email : 'Sign in required'}
             </p>
+            {authUser && (
+              <p className="mt-1 text-slate-500">
+                Role: {authUser.role === 'ADMIN' ? 'Administrator' : 'Student'}
+              </p>
+            )}
           </div>
           {authUser && (
             <button

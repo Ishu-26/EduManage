@@ -1,5 +1,6 @@
 import { authFetch } from '../lib/firebase';
 import { Student, StudentStatus } from '../types/student';
+import type { UserRole } from './authApi';
 
 export type StudentPayload = Omit<Student, 'id'>;
 
@@ -7,6 +8,16 @@ export interface StudentQueryFilters {
   search?: string;
   course?: string;
   status?: string;
+}
+
+export interface StudentProfileResponse {
+  profile: Student | null;
+  account: {
+    uid: string;
+    email: string;
+    displayName: string;
+    role: UserRole;
+  };
 }
 
 interface ApiStudentRecord {
@@ -109,6 +120,23 @@ export async function fetchStudentById(id: string): Promise<Student> {
 
   const data = (await response.json()) as { student: ApiStudentRecord };
   return mapApiStudent(data.student);
+}
+
+export async function fetchOwnStudentProfile(): Promise<StudentProfileResponse> {
+  const response = await authFetch('/api/student/profile');
+  if (!response.ok) {
+    throw await parseApiError(response);
+  }
+
+  const data = (await response.json()) as {
+    profile: ApiStudentRecord | null;
+    account: StudentProfileResponse['account'];
+  };
+
+  return {
+    profile: data.profile ? mapApiStudent(data.profile) : null,
+    account: data.account,
+  };
 }
 
 export async function createStudentApi(

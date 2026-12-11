@@ -52,7 +52,7 @@ export default function StudentDetailsPage() {
           We could not find a student record matching this ID. It may have been removed or the URL is incorrect.
         </p>
         <Link
-          to="/students"
+          to="/admin/students"
           className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -67,7 +67,7 @@ export default function StudentDetailsPage() {
     setDeleteError(null);
     try {
       await deleteStudent(student.id);
-      navigate('/students');
+      navigate('/admin/students');
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : 'Failed to delete student.'
@@ -80,7 +80,7 @@ export default function StudentDetailsPage() {
     <div className="max-w-3xl space-y-6">
       <div>
         <Link
-          to="/students"
+          to="/admin/students"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
@@ -108,7 +108,7 @@ export default function StudentDetailsPage() {
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 w-full sm:w-auto">
             <Link
-              to={`/students/${student.id}/edit`}
+              to={`/admin/students/${student.id}/edit`}
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 min-h-[44px] sm:min-h-0 px-4 py-2.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
             >
               <Pencil className="w-4 h-4 shrink-0" aria-hidden="true" />

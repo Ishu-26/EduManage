@@ -303,7 +303,7 @@ export default function StudentsPage() {
             Add your first student record to start tracking course enrollments and academic status.
           </p>
           <Link
-            to="/students/new"
+            to="/admin/students/new"
             className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors whitespace-nowrap"
           >
             <Plus className="w-4 h-4" aria-hidden="true" />
@@ -337,7 +337,7 @@ export default function StudentsPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Link
-                      to={`/students/${student.id}`}
+                      to={`/admin/students/${student.id}`}
                       className="text-base font-semibold text-slate-900 hover:text-blue-600 transition-colors block truncate"
                     >
                       {student.fullName}
@@ -369,14 +369,14 @@ export default function StudentsPage() {
 
                 <div className="flex items-center gap-2 pt-1">
                   <Link
-                    to={`/students/${student.id}`}
+                    to={`/admin/students/${student.id}`}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                   >
                     <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>View</span>
                   </Link>
                   <Link
-                    to={`/students/${student.id}/edit`}
+                    to={`/admin/students/${student.id}/edit`}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3 py-2 rounded-lg border border-blue-200 bg-blue-50/50 text-xs font-medium text-blue-700 hover:bg-blue-50 transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
@@ -422,7 +422,7 @@ export default function StudentsPage() {
                     </td>
                     <td className="py-3.5 px-4">
                       <Link
-                        to={`/students/${student.id}`}
+                        to={`/admin/students/${student.id}`}
                         className="font-medium text-slate-900 hover:text-blue-600 transition-colors"
                       >
                         {student.fullName}
@@ -450,14 +450,14 @@ export default function StudentsPage() {
                     <td className="py-3.5 px-6 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
                         <Link
-                          to={`/students/${student.id}`}
+                          to={`/admin/students/${student.id}`}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                         >
                           <Eye className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>View</span>
                         </Link>
                         <Link
-                          to={`/students/${student.id}/edit`}
+                          to={`/admin/students/${student.id}/edit`}
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                         >
                           <Pencil className="w-3.5 h-3.5" aria-hidden="true" />

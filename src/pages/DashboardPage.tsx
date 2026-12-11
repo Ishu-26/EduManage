@@ -149,7 +149,7 @@ export default function DashboardPage() {
               </p>
             </div>
             <Link
-              to="/students"
+              to="/admin/students"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded"
             >
               <span>View all</span>
@@ -163,7 +163,7 @@ export default function DashboardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Link
-                      to={`/students/${student.id}`}
+                      to={`/admin/students/${student.id}`}
                       className="text-sm font-medium text-slate-900 hover:text-blue-600 transition-colors block truncate"
                     >
                       {student.fullName}
@@ -205,7 +205,7 @@ export default function DashboardPage() {
                   >
                     <td className="py-3.5 px-6">
                       <Link
-                        to={`/students/${student.id}`}
+                        to={`/admin/students/${student.id}`}
                         className="font-medium text-slate-900 hover:text-blue-600 transition-colors"
                       >
                         {student.fullName}
