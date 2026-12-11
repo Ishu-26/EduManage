@@ -139,7 +139,7 @@ export default function StudentsPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
           <p className="text-sm text-slate-500 tabular-nums">
             {filtering ? (
               <span>Filtering records...</span>
@@ -237,7 +237,7 @@ export default function StudentsPage() {
             <div
               role="group"
               aria-label="Filter by status"
-              className="inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
+              className="w-full sm:w-auto inline-flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-lg"
             >
               {STATUS_FILTERS.map((status) => {
                 const isActive = selectedStatus === status;
@@ -246,7 +246,7 @@ export default function StudentsPage() {
                     key={status}
                     type="button"
                     onClick={() => setSelectedStatus(status)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
+                    className={`flex-1 sm:flex-none text-center px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
                       isActive
                         ? 'bg-white text-slate-900 shadow-sm'
                         : 'text-slate-600 hover:text-slate-900'

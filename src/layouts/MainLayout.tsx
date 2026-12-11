@@ -49,7 +49,7 @@ export default function MainLayout() {
               <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
                 /
               </span>
-              <h1 className="font-semibold text-slate-900 truncate">
+              <h1 className="text-sm sm:text-base font-semibold text-slate-900 truncate">
                 {currentTitle}
               </h1>
             </div>
@@ -58,10 +58,11 @@ export default function MainLayout() {
           {showAddButton && (
             <Link
               to="/admin/students/new"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[40px] sm:min-h-0 px-3 sm:px-4 py-2 rounded-lg bg-blue-600 text-white text-xs sm:text-sm font-medium hover:bg-blue-700 transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
             >
               <Plus className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Add Student</span>
+              <span className="sm:hidden">Add</span>
+              <span className="hidden sm:inline">Add Student</span>
             </Link>
           )}
         </header>

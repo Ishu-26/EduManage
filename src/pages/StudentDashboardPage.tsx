@@ -163,38 +163,40 @@ export default function StudentDashboardPage() {
 
               <dl className="space-y-4 text-sm">
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-slate-100 pb-3">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-slate-500 shrink-0">
                     Full Name
                   </dt>
-                  <dd className="font-medium text-slate-900">
+                  <dd className="font-medium text-slate-900 sm:text-right min-w-0">
                     {profile.fullName}
                   </dd>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-slate-100 pb-3">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-slate-500 shrink-0">
                     Email Address
                   </dt>
-                  <dd className="font-medium text-slate-900 inline-flex items-center gap-1.5 break-all">
+                  <dd className="font-medium text-slate-900 inline-flex items-center gap-1.5 sm:justify-end break-all min-w-0">
                     <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                     <span>{profile.email}</span>
                   </dd>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-slate-100 pb-3">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-slate-500 shrink-0">
                     Student ID
                   </dt>
-                  <dd className="font-mono tabular-nums font-medium text-slate-900">
+                  <dd className="font-mono tabular-nums font-medium text-slate-900 sm:text-right">
                     {profile.studentCode}
                   </dd>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-slate-500 shrink-0">
                     Account Access
                   </dt>
-                  <dd className="font-medium text-slate-700">Student</dd>
+                  <dd className="font-medium text-slate-700 sm:text-right">
+                    Student
+                  </dd>
                 </div>
               </dl>
             </section>
@@ -232,29 +234,29 @@ export default function StudentDashboardPage() {
 
               <dl className="space-y-4 text-sm">
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-slate-100 pb-3">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-slate-500 shrink-0">
                     Academic Year
                   </dt>
-                  <dd className="font-medium text-slate-900 tabular-nums">
+                  <dd className="font-medium text-slate-900 tabular-nums sm:text-right">
                     Year {profile.year}
                   </dd>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1 border-b border-slate-100 pb-3">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-slate-500 shrink-0">
                     Enrollment Date
                   </dt>
-                  <dd className="font-mono tabular-nums text-slate-900 inline-flex items-center gap-1.5">
+                  <dd className="font-mono tabular-nums text-slate-900 inline-flex items-center gap-1.5 sm:justify-end">
                     <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                     <span>{profile.enrolledDate}</span>
                   </dd>
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:justify-between gap-1">
-                  <dt className="text-xs font-medium text-slate-500">
+                  <dt className="text-xs font-medium text-slate-500 shrink-0">
                     Standing
                   </dt>
-                  <dd className={`font-medium ${statusTextStyles[profile.status]}`}>
+                  <dd className={`font-medium sm:text-right ${statusTextStyles[profile.status]}`}>
                     {profile.status}
                   </dd>
                 </div>

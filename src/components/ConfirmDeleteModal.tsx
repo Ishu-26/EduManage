@@ -73,7 +73,7 @@ export default function ConfirmDeleteModal({
             type="button"
             disabled={isDeleting}
             onClick={onCancel}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
           >
             Cancel
           </button>
@@ -81,7 +81,7 @@ export default function ConfirmDeleteModal({
             type="button"
             disabled={isDeleting}
             onClick={onConfirm}
-            className="w-full sm:w-auto px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[44px] sm:min-h-0 px-4 py-2 rounded-lg bg-red-600 text-white text-sm font-medium hover:bg-red-700 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
           >
             {isDeleting ? 'Deleting...' : 'Delete Student'}
           </button>

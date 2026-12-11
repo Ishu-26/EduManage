@@ -134,7 +134,7 @@ export default function SignInCard() {
         : 'Sign in with your student email or Google account to view your personal dashboard.';
 
   return (
-    <section className="max-w-md mx-auto mt-6 sm:mt-10 bg-white border border-slate-200 rounded-xl p-6 sm:p-8">
+    <section className="max-w-md mx-auto mt-2 sm:mt-8 bg-white border border-slate-200 rounded-xl p-5 sm:p-8">
       <div
         role="tablist"
         aria-label="Select sign in portal"
@@ -314,7 +314,7 @@ export default function SignInCard() {
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
               aria-label={showPassword ? 'Hide password' : 'Show password'}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-md text-slate-400 hover:text-slate-700 cursor-pointer"
             >
               {showPassword ? (
                 <EyeOff className="w-4 h-4" aria-hidden="true" />

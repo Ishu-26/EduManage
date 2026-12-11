@@ -13,11 +13,19 @@ export default function StatCard({
   description,
   icon: Icon,
 }: StatCardProps) {
+  const isLongTextValue = typeof value === 'string' && value.length > 6;
+
   return (
-    <article className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-4">
-      <div className="min-w-0">
-        <p className="text-sm font-medium text-slate-500">{label}</p>
-        <p className="mt-2 text-3xl font-bold text-slate-900 tracking-tight tabular-nums font-display">
+    <article className="bg-white border border-slate-200 rounded-xl p-5 flex items-start justify-between gap-3 sm:gap-4">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-slate-500 truncate">{label}</p>
+        <p
+          className={`mt-2 font-bold text-slate-900 tracking-tight tabular-nums font-display break-words ${
+            isLongTextValue
+              ? 'text-xl sm:text-2xl'
+              : 'text-2xl sm:text-3xl'
+          }`}
+        >
           {value}
         </p>
         <p className="mt-1.5 text-xs text-slate-500">{description}</p>
