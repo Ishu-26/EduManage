@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, or, SQL } from 'drizzle-orm';
+import { and, desc, eq, ilike, isNull, or, SQL } from 'drizzle-orm';
 import { db } from '../../src/db/index.ts';
 import {
   NewStudentRecord,
@@ -30,10 +30,10 @@ export async function syncAuthenticatedUser(uid: string, email: string) {
   try {
     const result = await db
       .insert(users)
-      .values({ uid, email })
+      .values({ uid, email: email.trim().toLowerCase(), role: 'STUDENT' })
       .onConflictDoUpdate({
         target: users.uid,
-        set: { email },
+        set: { email: email.trim().toLowerCase() },
       })
       .returning();
     return result[0];
@@ -110,6 +110,98 @@ export async function findStudentById(
   }
 }
 
+export async function findStudentProfileForUser(input: {
+  userId?: number;
+  email: string;
+  emailVerified: boolean;
+}): Promise<StudentRecord | null> {
+  try {
+    if (typeof input.userId === 'number') {
+      const linkedRows = await db
+        .select()
+        .from(students)
+        .where(eq(students.userId, input.userId))
+        .limit(1);
+      if (linkedRows[0]) {
+        return linkedRows[0];
+      }
+    }
+
+    const normalizedEmail = input.email.trim().toLowerCase();
+    if (!normalizedEmail || !input.emailVerified) {
+      return null;
+    }
+
+    const emailRows = await db
+      .select()
+      .from(students)
+      .where(eq(students.email, normalizedEmail))
+      .limit(1);
+
+    const matched = emailRows[0];
+    if (!matched) {
+      return null;
+    }
+
+    if (matched.userId !== null && matched.userId !== input.userId) {
+      return null;
+    }
+
+    if (matched.userId === null && typeof input.userId === 'number') {
+      const updatedRows = await db
+        .update(students)
+        .set({ userId: input.userId, updatedAt: new Date() })
+        .where(and(eq(students.id, matched.id), isNull(students.userId)))
+        .returning();
+      return updatedRows[0] ?? matched;
+    }
+
+    return matched;
+  } catch (error) {
+    console.error('Failed to load student profile for user:', error);
+    throw new Error('Database query failed. Please try again later.', {
+      cause: error,
+    });
+  }
+}
+
+export async function findStudentByEmail(
+  email: string
+): Promise<StudentRecord | null> {
+  try {
+    const rows = await db
+      .select()
+      .from(students)
+      .where(eq(students.email, email.trim().toLowerCase()))
+      .limit(1);
+    return rows[0] ?? null;
+  } catch (error) {
+    console.error('Failed to lookup student by email:', error);
+    throw new Error('Database query failed. Please try again later.', {
+      cause: error,
+    });
+  }
+}
+
+export async function linkStudentToUserByCode(input: {
+  studentId: number;
+  userId: number;
+}): Promise<StudentRecord | null> {
+  try {
+    const rows = await db
+      .update(students)
+      .set({ userId: input.userId, updatedAt: new Date() })
+      .where(and(eq(students.id, input.studentId), isNull(students.userId)))
+      .returning();
+    return rows[0] ?? null;
+  } catch (error) {
+    console.error('Failed to link student profile to user:', error);
+    throw new Error('Database query failed. Please try again later.', {
+      cause: error,
+    });
+  }
+}
+
 export type StudentWriteInput = Pick<
   NewStudentRecord,
   'studentCode' | 'fullName' | 'email' | 'course' | 'year' | 'status' | 'enrolledDate'
@@ -119,12 +211,25 @@ export async function createStudent(
   data: StudentWriteInput
 ): Promise<StudentRecord> {
   try {
+    const normalizedEmail = data.email.trim().toLowerCase();
+    const existingUsers = await db
+      .select({ id: users.id, role: users.role })
+      .from(users)
+      .where(eq(users.email, normalizedEmail))
+      .limit(1);
+
+    const matchedUserId =
+      existingUsers[0] && existingUsers[0].role.toUpperCase() === 'STUDENT'
+        ? existingUsers[0].id
+        : null;
+
     const rows = await db
       .insert(students)
       .values({
+        userId: matchedUserId,
         studentCode: data.studentCode,
         fullName: data.fullName,
-        email: data.email,
+        email: normalizedEmail,
         course: data.course,
         year: data.year,
         status: data.status ?? 'Active',

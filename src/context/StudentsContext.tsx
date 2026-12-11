@@ -1,4 +1,4 @@
-import { onAuthStateChanged, User } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import {
   createContext,
   ReactNode,
@@ -7,7 +7,23 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { auth, logOut, signInWithGoogle } from '../lib/firebase';
+import {
+  auth,
+  getAdminSessionToken,
+  logOut,
+  setAdminSessionToken,
+  signInWithGoogle,
+} from '../lib/firebase';
+import {
+  AuthenticatedUser,
+  AuthStatus,
+  fetchAuthStatus,
+  fetchCurrentUserApi,
+  loginAdminApi,
+  loginStudentApi,
+  registerStudentApi,
+  setupPrimaryAdminApi,
+} from '../services/authApi';
 import {
   createStudentApi,
   deleteStudentApi,
@@ -22,11 +38,26 @@ interface StudentsContextValue {
   students: Student[];
   loading: boolean;
   error: string | null;
-  authUser: User | null;
+  authUser: AuthenticatedUser | null;
   authLoading: boolean;
+  authStatus: AuthStatus | null;
   signingIn: boolean;
   authError: string | null;
+  clearAuthError: () => void;
   signIn: () => Promise<void>;
+  loginWithPassword: (email: string, password: string) => Promise<void>;
+  setupPrimaryAdmin: (input: {
+    displayName: string;
+    email: string;
+    password: string;
+  }) => Promise<void>;
+  loginStudentWithPassword: (email: string, password: string) => Promise<void>;
+  registerStudentWithPassword: (input: {
+    displayName: string;
+    email: string;
+    password: string;
+    studentCode?: string;
+  }) => Promise<void>;
   signOutUser: () => Promise<void>;
   refreshStudents: () => Promise<void>;
   addStudent: (input: StudentInput) => Promise<Student>;
@@ -41,8 +72,10 @@ const StudentsContext = createContext<StudentsContextValue | undefined>(
 );
 
 export function StudentsProvider({ children }: { children: ReactNode }) {
-  const [authUser, setAuthUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState(true);
+  const [authUser, setAuthUser] = useState<AuthenticatedUser | null>(null);
+  const [firebaseAuthLoading, setFirebaseAuthLoading] = useState(true);
+  const [authStatusLoading, setAuthStatusLoading] = useState(true);
+  const [authStatus, setAuthStatus] = useState<AuthStatus | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -65,22 +98,80 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setAuthUser(user);
-      setAuthLoading(false);
+  const refreshAuthStatus = useCallback(async () => {
+    setAuthStatusLoading(true);
+    try {
+      const status = await fetchAuthStatus();
+      setAuthStatus(status);
+    } catch {
+      setAuthStatus({
+        envConfigured: false,
+        hasClaimedAdmin: true,
+        requiresSetup: false,
+      });
+    } finally {
+      setAuthStatusLoading(false);
+    }
+  }, []);
 
-      if (user) {
-        void loadStudents();
-      } else {
+  useEffect(() => {
+    void refreshAuthStatus();
+  }, [refreshAuthStatus]);
+
+  useEffect(() => {
+    let active = true;
+
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      if (fbUser) {
+        setAdminSessionToken(null);
+        setFirebaseAuthLoading(true);
+
+        void fetchCurrentUserApi()
+          .then((verifiedUser) => {
+            if (!active || auth.currentUser?.uid !== fbUser.uid) return;
+            setAuthUser(verifiedUser);
+            setFirebaseAuthLoading(false);
+
+            if (verifiedUser.role === 'ADMIN') {
+              void loadStudents();
+            } else {
+              setStudents([]);
+              setError(null);
+              setLoading(false);
+            }
+          })
+          .catch((err) => {
+            if (!active) return;
+            const message =
+              err instanceof Error
+                ? err.message
+                : 'Unable to verify user session.';
+            setAuthError(message);
+            setAuthUser(null);
+            setStudents([]);
+            setFirebaseAuthLoading(false);
+          });
+        return;
+      }
+
+      if (!getAdminSessionToken()) {
+        setAuthUser(null);
         setStudents([]);
         setError(null);
         setLoading(false);
       }
+      setFirebaseAuthLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, [loadStudents]);
+
+  const clearAuthError = useCallback(() => {
+    setAuthError(null);
+  }, []);
 
   const signIn = async () => {
     if (signingIn) return;
@@ -99,9 +190,116 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const loginWithPassword = async (email: string, password: string) => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const result = await loginAdminApi({ email, password });
+      setAdminSessionToken(result.token);
+      setAuthUser(result.user);
+      if (result.user.role === 'ADMIN') {
+        await loadStudents();
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to sign in.';
+      setAuthError(message);
+      throw err;
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const setupPrimaryAdmin = async (input: {
+    displayName: string;
+    email: string;
+    password: string;
+  }) => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const result = await setupPrimaryAdminApi(input);
+      setAdminSessionToken(result.token);
+      setAuthUser(result.user);
+      setAuthStatus({
+        envConfigured: false,
+        hasClaimedAdmin: true,
+        requiresSetup: false,
+      });
+      if (result.user.role === 'ADMIN') {
+        await loadStudents();
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to create admin account.';
+      setAuthError(message);
+      throw err;
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const loginStudentWithPassword = async (email: string, password: string) => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const result = await loginStudentApi({ email, password });
+      setAdminSessionToken(result.token);
+      setAuthUser(result.user);
+      setStudents([]);
+      setError(null);
+      setLoading(false);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Unable to sign in.';
+      setAuthError(message);
+      throw err;
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
+  const registerStudentWithPassword = async (input: {
+    displayName: string;
+    email: string;
+    password: string;
+    studentCode?: string;
+  }) => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const result = await registerStudentApi(input);
+      setAdminSessionToken(result.token);
+      setAuthUser(result.user);
+      setStudents([]);
+      setError(null);
+      setLoading(false);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Unable to create student account.';
+      setAuthError(message);
+      throw err;
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
   const signOutUser = async () => {
     setAuthError(null);
-    await logOut();
+    setAdminSessionToken(null);
+    setAuthUser(null);
+    setStudents([]);
+    setError(null);
+    if (auth.currentUser) {
+      await logOut();
+    }
+    await refreshAuthStatus();
   };
 
   const getStudentById = (id: string) =>
@@ -147,10 +345,16 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
         loading,
         error,
         authUser,
-        authLoading,
+        authLoading: firebaseAuthLoading || (!authUser && authStatusLoading),
+        authStatus,
         signingIn,
         authError,
+        clearAuthError,
         signIn,
+        loginWithPassword,
+        setupPrimaryAdmin,
+        loginStudentWithPassword,
+        registerStudentWithPassword,
         signOutUser,
         refreshStudents: loadStudents,
         addStudent,

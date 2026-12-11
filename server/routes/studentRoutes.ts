@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../../src/middleware/auth.ts';
+import { requireAuth, requireRole } from '../../src/middleware/auth.ts';
 import {
   createStudentHandler,
   deleteStudentHandler,
@@ -14,7 +14,7 @@ import {
 
 const studentRouter = Router();
 
-studentRouter.use(requireAuth);
+studentRouter.use(requireAuth, requireRole('ADMIN'));
 
 studentRouter.get('/', getStudents);
 studentRouter.get('/:id', validateStudentIdParam, getStudentById);

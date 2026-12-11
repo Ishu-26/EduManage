@@ -6,8 +6,8 @@ import {
   deleteStudentById,
   findAllStudents,
   findStudentById,
+  findStudentProfileForUser,
   StudentWriteInput,
-  syncAuthenticatedUser,
   updateStudentById,
 } from '../repositories/studentRepository.ts';
 
@@ -17,10 +17,6 @@ export async function getStudents(
   next: NextFunction
 ) {
   try {
-    if (req.user) {
-      await syncAuthenticatedUser(req.user.uid, req.user.email ?? '');
-    }
-
     const search =
       typeof req.query.search === 'string'
         ? req.query.search.trim().slice(0, 100)
@@ -65,9 +61,6 @@ export async function createStudentHandler(
   next: NextFunction
 ) {
   try {
-    if (req.user) {
-      await syncAuthenticatedUser(req.user.uid, req.user.email ?? '');
-    }
     const student = await createStudent(req.body as StudentWriteInput);
     res.status(201).json({ student });
   } catch (error) {
@@ -108,6 +101,37 @@ export async function deleteStudentHandler(
     res.status(200).json({
       message: 'Student deleted successfully.',
       student: deleted,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getOwnStudentProfile(
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    if (!req.user) {
+      next(new HttpError(401, 'Unauthorized: Authentication required.'));
+      return;
+    }
+
+    const profile = await findStudentProfileForUser({
+      userId: req.user.userId,
+      email: req.user.email,
+      emailVerified: req.user.emailVerified,
+    });
+
+    res.status(200).json({
+      profile,
+      account: {
+        uid: req.user.uid,
+        email: req.user.email,
+        displayName: req.user.displayName,
+        role: req.user.role,
+      },
     });
   } catch (error) {
     next(error);
