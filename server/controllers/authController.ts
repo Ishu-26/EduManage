@@ -428,3 +428,7 @@ export function getCurrentAdmin(req: AuthRequest, res: Response) {
     },
   });
 }
+
+export function logoutHandler(_req: Request, res: Response) {
+  res.status(200).json({ message: 'Signed out successfully.' });
+}

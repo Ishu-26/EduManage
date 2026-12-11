@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute, {
   AuthSessionSkeleton,
+  PublicOnlyRoute,
 } from './components/ProtectedRoute';
 import { StudentsProvider, useStudents } from './context/StudentsContext';
 import MainLayout from './layouts/MainLayout';
@@ -33,7 +34,9 @@ export default function App() {
     <StudentsProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<LoginPage />} />
+          <Route element={<PublicOnlyRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+          </Route>
           <Route path="/" element={<RoleHomeRedirect />} />
 
           <Route element={<ProtectedRoute />}>

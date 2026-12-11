@@ -12,6 +12,7 @@ import {
   getAdminSessionToken,
   logOut,
   setAdminSessionToken,
+  setUnauthorizedHandler,
   signInWithGoogle,
 } from '../lib/firebase';
 import {
@@ -169,6 +170,22 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     };
   }, [loadStudents]);
 
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAdminSessionToken(null);
+      setAuthUser(null);
+      setStudents([]);
+      setError(null);
+      setLoading(false);
+      setAuthError('Your session has expired. Please sign in again.');
+      if (auth.currentUser) {
+        void logOut();
+      }
+    });
+
+    return () => setUnauthorizedHandler(null);
+  }, []);
+
   const clearAuthError = useCallback(() => {
     setAuthError(null);
   }, []);
@@ -296,6 +313,11 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     setAuthUser(null);
     setStudents([]);
     setError(null);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Best-effort server logout notification
+    }
     if (auth.currentUser) {
       await logOut();
     }

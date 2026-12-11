@@ -1,9 +1,14 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useStudents } from '../context/StudentsContext';
+import { getDashboardPathForRole, isPathAllowedForRole } from '../lib/routes';
 import { UserRole } from '../services/authApi';
 
 interface ProtectedRouteProps {
   allowedRoles?: UserRole[];
+}
+
+interface LoginRedirectState {
+  from?: string;
 }
 
 export function AuthSessionSkeleton() {
@@ -32,7 +37,8 @@ export default function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
   }
 
   if (!authUser) {
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    const returnTo = `${location.pathname}${location.search}`;
+    return <Navigate to="/login" state={{ from: returnTo }} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(authUser.role)) {
@@ -43,6 +49,28 @@ export default function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
         replace
       />
     );
+  }
+
+  return <Outlet />;
+}
+
+export function PublicOnlyRoute() {
+  const { authUser, authLoading } = useStudents();
+  const location = useLocation();
+
+  if (authLoading) {
+    return <AuthSessionSkeleton />;
+  }
+
+  if (authUser) {
+    const state = location.state as LoginRedirectState | null;
+    const requestedFrom = state?.from;
+    const target =
+      requestedFrom && isPathAllowedForRole(requestedFrom, authUser.role)
+        ? requestedFrom
+        : getDashboardPathForRole(authUser.role);
+
+    return <Navigate to={target} replace />;
   }
 
   return <Outlet />;

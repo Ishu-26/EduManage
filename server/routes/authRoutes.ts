@@ -5,6 +5,7 @@ import {
   getCurrentAdmin,
   loginAdmin,
   loginStudent,
+  logoutHandler,
   registerStudent,
   setupPrimaryAdmin,
 } from '../controllers/authController.ts';
@@ -17,6 +18,7 @@ authRouter.post('/setup', authRateLimiter, setupPrimaryAdmin);
 authRouter.post('/login', authRateLimiter, loginAdmin);
 authRouter.post('/student/register', authRateLimiter, registerStudent);
 authRouter.post('/student/login', authRateLimiter, loginStudent);
+authRouter.post('/logout', logoutHandler);
 authRouter.get('/me', requireAuth, getCurrentAdmin);
 
 export default authRouter;

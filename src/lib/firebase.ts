@@ -13,6 +13,7 @@ export const auth = getAuth(app);
 export const googleAuthProvider = new GoogleAuthProvider();
 
 let inMemoryAdminToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 export function setAdminSessionToken(token: string | null) {
   inMemoryAdminToken = token;
@@ -20,6 +21,10 @@ export function setAdminSessionToken(token: string | null) {
 
 export function getAdminSessionToken(): string | null {
   return inMemoryAdminToken;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
 }
 
 export const signInWithGoogle = () =>
@@ -36,18 +41,26 @@ export async function authFetch(
     headers.set('Content-Type', 'application/json');
   }
 
+  let response: Response;
+
   if (inMemoryAdminToken) {
     headers.set('Authorization', `Bearer ${inMemoryAdminToken}`);
-    return fetch(input, { ...init, headers });
+    response = await fetch(input, { ...init, headers });
+  } else {
+    await auth.authStateReady();
+    const user = auth.currentUser;
+    if (!user) {
+      throw new Error('User must be signed in.');
+    }
+
+    const token = await user.getIdToken();
+    headers.set('Authorization', `Bearer ${token}`);
+    response = await fetch(input, { ...init, headers });
   }
 
-  await auth.authStateReady();
-  const user = auth.currentUser;
-  if (!user) {
-    throw new Error('User must be signed in.');
+  if (response.status === 401 && unauthorizedHandler) {
+    unauthorizedHandler();
   }
 
-  const token = await user.getIdToken();
-  headers.set('Authorization', `Bearer ${token}`);
-  return fetch(input, { ...init, headers });
+  return response;
 }
