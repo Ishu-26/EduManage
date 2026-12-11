@@ -1,9 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { db } from '../../src/db/index.ts';
 import {
   AdminCredentialRecord,
   adminCredentials,
+  students,
   UserRecord,
   UserRole,
   users,
@@ -174,6 +175,83 @@ export async function claimPrimaryAdminAccount(input: {
     return rows[0] ?? null;
   } catch (error) {
     console.error('Failed to store admin credentials:', error);
+    throw new Error('Database query failed. Please try again later.', {
+      cause: error,
+    });
+  }
+}
+
+export async function ensureDemoStudentAccount(): Promise<UserRecord> {
+  const demoUid = 'demo:student';
+  const demoEmail = 'demo.student@edumanage.edu';
+  const demoName = 'Aarav Sharma (Demo)';
+  const demoStudentCode = 'STU-DEMO-001';
+
+  try {
+    const userRows = await db
+      .insert(users)
+      .values({
+        uid: demoUid,
+        email: demoEmail,
+        displayName: demoName,
+        role: 'STUDENT',
+      })
+      .onConflictDoUpdate({
+        target: users.uid,
+        set: {
+          email: demoEmail,
+          displayName: demoName,
+        },
+      })
+      .returning();
+
+    const demoUser = userRows[0];
+
+    const linkedRows = await db
+      .select({ id: students.id })
+      .from(students)
+      .where(eq(students.userId, demoUser.id))
+      .limit(1);
+
+    if (linkedRows.length === 0) {
+      const existingRows = await db
+        .select({ id: students.id, userId: students.userId })
+        .from(students)
+        .where(
+          or(
+            eq(students.email, demoEmail),
+            eq(students.studentCode, demoStudentCode)
+          )
+        )
+        .limit(1);
+
+      if (existingRows[0]) {
+        if (existingRows[0].userId === null) {
+          await db
+            .update(students)
+            .set({ userId: demoUser.id, updatedAt: new Date() })
+            .where(eq(students.id, existingRows[0].id));
+        }
+      } else {
+        await db
+          .insert(students)
+          .values({
+            userId: demoUser.id,
+            studentCode: demoStudentCode,
+            fullName: demoName,
+            email: demoEmail,
+            course: 'B.Tech Computer Science',
+            year: 3,
+            status: 'Active',
+            enrolledDate: '2024-08-12',
+          })
+          .onConflictDoNothing();
+      }
+    }
+
+    return demoUser;
+  } catch (error) {
+    console.error('Failed to initialize demo student account:', error);
     throw new Error('Database query failed. Please try again later.', {
       cause: error,
     });

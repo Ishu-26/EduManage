@@ -7,6 +7,7 @@ export interface AuthStatus {
   envConfigured: boolean;
   hasClaimedAdmin: boolean;
   requiresSetup: boolean;
+  demoEnabled?: boolean;
 }
 
 export interface AuthenticatedUser {
@@ -120,6 +121,22 @@ export async function loginStudentApi(input: {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
+  });
+
+  if (!response.ok) {
+    throw await parseAuthApiError(response);
+  }
+
+  return (await response.json()) as AuthSessionResponse;
+}
+
+export async function loginDemoApi(
+  role: UserRole
+): Promise<AuthSessionResponse> {
+  const response = await fetch('/api/auth/demo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role }),
   });
 
   if (!response.ok) {

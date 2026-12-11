@@ -15,6 +15,7 @@ It separates administrative operations from student self-service workflows: **Ad
   - `STUDENT` users are directed to `/student/dashboard` and cannot access administrative routes or APIs.
   - Unauthorized route access renders a dedicated `/access-denied` view with a one-click redirect back to the user's permitted dashboard.
 - **Privilege Escalation Prevention**: Public student registration and Google Sign-In always assign `STUDENT` by default and never permit client-supplied roles. Existing admin accounts preserve their `ADMIN` role across logins.
+- **Quick Demo Access**: One-click **Demo Student** and **Demo Admin** sign-in buttons on `/login` allow visitors to test both portals immediately without manual account setup (can be disabled via `DISABLE_DEMO_LOGIN=true`).
 
 ### Admin Portal (`/admin/*`)
 - **Overview Dashboard**: Live KPI cards (total students, active rate, programs offered, latest enrollment code), recent student enrollments table, and department distribution breakdown.
@@ -126,6 +127,7 @@ Key variables:
 - `SQL_ADMIN_USER`, `SQL_ADMIN_PASSWORD` — PostgreSQL credentials used by `drizzle-kit` for schema pushes
 - `ADMIN_EMAIL` & `ADMIN_PASSCODE` *(optional)* — Server-side admin override credentials; leave `ADMIN_PASSCODE` empty in development to claim an admin account on first run via `POST /api/auth/setup`
 - `ADMIN_SESSION_SECRET` *(recommended in production)* — Secret used to sign `adm.*` HMAC-SHA256 admin session tokens
+- `DISABLE_DEMO_LOGIN` *(optional)* — Set to `true` to hide and disable the one-click Demo Student / Demo Admin sign-in endpoint
 
 ### 3. Configure Firebase
 Copy the example Firebase config file and add your Firebase web app credentials:
@@ -163,6 +165,7 @@ NODE_ENV=production npm start
 | `GET` | `/api/auth/status` | Public | Returns admin setup / env configuration status |
 | `POST` | `/api/auth/setup` | Public (one-time) | Claims the initial primary admin account if unclaimed |
 | `POST` | `/api/auth/login` | Public | Admin email/password login (`adm.*` Bearer token) |
+| `POST` | `/api/auth/demo` | Public | One-click portfolio demo session (`STUDENT` or `ADMIN`) |
 | `POST` | `/api/auth/student/register` | Public | Student email/password registration (assigns `STUDENT`) |
 | `POST` | `/api/auth/student/login` | Public | Student email/password login |
 | `POST` | `/api/auth/logout` | Public | Client logout acknowledgment |

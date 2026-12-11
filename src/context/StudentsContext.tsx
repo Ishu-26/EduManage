@@ -21,9 +21,11 @@ import {
   fetchAuthStatus,
   fetchCurrentUserApi,
   loginAdminApi,
+  loginDemoApi,
   loginStudentApi,
   registerStudentApi,
   setupPrimaryAdminApi,
+  UserRole,
 } from '../services/authApi';
 import {
   createStudentApi,
@@ -59,6 +61,7 @@ interface StudentsContextValue {
     password: string;
     studentCode?: string;
   }) => Promise<void>;
+  loginDemo: (role: UserRole) => Promise<void>;
   signOutUser: () => Promise<void>;
   refreshStudents: () => Promise<void>;
   addStudent: (input: StudentInput) => Promise<Student>;
@@ -109,6 +112,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
         envConfigured: false,
         hasClaimedAdmin: true,
         requiresSetup: false,
+        demoEnabled: true,
       });
     } finally {
       setAuthStatusLoading(false);
@@ -307,6 +311,30 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const loginDemo = async (role: UserRole) => {
+    if (signingIn) return;
+    setSigningIn(true);
+    setAuthError(null);
+    try {
+      const result = await loginDemoApi(role);
+      setAdminSessionToken(result.token);
+      setAuthUser(result.user);
+      if (result.user.role === 'ADMIN') {
+        await loadStudents();
+      } else {
+        setStudents([]);
+        setError(null);
+        setLoading(false);
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Demo sign-in failed.';
+      setAuthError(message);
+    } finally {
+      setSigningIn(false);
+    }
+  };
+
   const signOutUser = async () => {
     setAuthError(null);
     setAdminSessionToken(null);
@@ -377,6 +405,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
         setupPrimaryAdmin,
         loginStudentWithPassword,
         registerStudentWithPassword,
+        loginDemo,
         signOutUser,
         refreshStudents: loadStudents,
         addStudent,

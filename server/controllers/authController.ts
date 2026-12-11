@@ -4,6 +4,7 @@ import { HttpError } from '../middleware/errorHandler.ts';
 import {
   claimPrimaryAdminAccount,
   createStudentEmailUser,
+  ensureDemoStudentAccount,
   findAdminCredentialByEmail,
   findUserByEmail,
   hasClaimedAdminAccount,
@@ -41,11 +42,13 @@ export async function getAuthStatus(
   try {
     const envConfigured = Boolean(getEnvPasscode());
     const hasClaimedAdmin = await hasClaimedAdminAccount();
+    const demoEnabled = process.env['DISABLE_DEMO_LOGIN'] !== 'true';
 
     res.status(200).json({
       envConfigured,
       hasClaimedAdmin,
       requiresSetup: !envConfigured && !hasClaimedAdmin,
+      demoEnabled,
     });
   } catch (error) {
     next(error);
@@ -431,4 +434,74 @@ export function getCurrentAdmin(req: AuthRequest, res: Response) {
 
 export function logoutHandler(_req: Request, res: Response) {
   res.status(200).json({ message: 'Signed out successfully.' });
+}
+
+export async function loginDemoHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    if (process.env['DISABLE_DEMO_LOGIN'] === 'true') {
+      next(new HttpError(403, 'Demo login is disabled in this environment.'));
+      return;
+    }
+
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const requestedRole =
+      typeof body.role === 'string' ? body.role.trim().toUpperCase() : '';
+
+    if (requestedRole !== 'ADMIN' && requestedRole !== 'STUDENT') {
+      next(
+        new HttpError(400, 'Please choose a valid demo role (ADMIN or STUDENT).')
+      );
+      return;
+    }
+
+    if (requestedRole === 'ADMIN') {
+      const uid = 'demo:admin';
+      const email = 'demo.admin@edumanage.edu';
+      const displayName = 'Demo Administrator';
+      const token = signAdminToken({
+        sub: uid,
+        email,
+        name: displayName,
+        role: 'ADMIN',
+      });
+
+      res.status(200).json({
+        token,
+        user: {
+          uid,
+          email,
+          displayName,
+          role: 'ADMIN',
+          authMethod: 'password',
+        },
+      });
+      return;
+    }
+
+    const demoUser = await ensureDemoStudentAccount();
+    const displayName = demoUser.displayName || 'Aarav Sharma (Demo)';
+    const token = signAdminToken({
+      sub: demoUser.uid,
+      email: demoUser.email,
+      name: displayName,
+      role: 'STUDENT',
+    });
+
+    res.status(200).json({
+      token,
+      user: {
+        uid: demoUser.uid,
+        email: demoUser.email,
+        displayName,
+        role: 'STUDENT',
+        authMethod: 'password',
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
 }

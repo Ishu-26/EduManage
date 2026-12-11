@@ -22,6 +22,7 @@ export default function SignInCard() {
     setupPrimaryAdmin,
     loginStudentWithPassword,
     registerStudentWithPassword,
+    loginDemo,
     signingIn,
     authError,
     clearAuthError,
@@ -430,6 +431,39 @@ export default function SignInCard() {
             </span>
           </button>
         </>
+      )}
+
+      {authStatus?.demoEnabled !== false && (
+        <div className="mt-6 pt-5 border-t border-slate-200">
+          <div className="text-center mb-3">
+            <p className="text-xs font-semibold text-slate-700">
+              Quick Demo Access
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Preview either role instantly with sample data.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void loginDemo('STUDENT')}
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium hover:bg-slate-100 hover:border-slate-300 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              <GraduationCap className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+              <span>Demo Student</span>
+            </button>
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void loginDemo('ADMIN')}
+              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium hover:bg-slate-100 hover:border-slate-300 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+              <span>Demo Admin</span>
+            </button>
+          </div>
+        </div>
       )}
     </section>
   );

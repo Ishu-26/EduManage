@@ -4,6 +4,7 @@ import {
   getAuthStatus,
   getCurrentAdmin,
   loginAdmin,
+  loginDemoHandler,
   loginStudent,
   logoutHandler,
   registerStudent,
@@ -16,6 +17,7 @@ const authRouter = Router();
 authRouter.get('/status', getAuthStatus);
 authRouter.post('/setup', authRateLimiter, setupPrimaryAdmin);
 authRouter.post('/login', authRateLimiter, loginAdmin);
+authRouter.post('/demo', authRateLimiter, loginDemoHandler);
 authRouter.post('/student/register', authRateLimiter, registerStudent);
 authRouter.post('/student/login', authRateLimiter, loginStudent);
 authRouter.post('/logout', logoutHandler);
